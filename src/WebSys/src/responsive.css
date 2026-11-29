@@ -35,9 +35,11 @@ body {
 
 @media (max-width: 720px) {
     :root {
-        /* A shorter bar leaves more of the phone for content. Pages read this
-           variable, so overriding it here moves all of them at once. */
+        /* The phone bar is shorter and sits at the bottom edge, so pages keep
+           their top margin small and reserve --navbar-band at the bottom
+           instead. Both are read from here, so one change moves every page. */
         --navbar-height: 56px;
+        --navbar-band: calc(var(--navbar-height) + var(--safe-bottom));
     }
 
     /* A phone never scrolls sideways. */

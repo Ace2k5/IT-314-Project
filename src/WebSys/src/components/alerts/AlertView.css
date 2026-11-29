@@ -133,7 +133,7 @@ body.alert-active {
 
 @media (max-width: 720px) {
     .alert-banner {
-        top: calc(var(--navbar-height) + 8px);
+        top: calc(var(--safe-top) + 8px);
         flex-wrap: wrap;
         gap: 10px;
         width: calc(100% - 20px);

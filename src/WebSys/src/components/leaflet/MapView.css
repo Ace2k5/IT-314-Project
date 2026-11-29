@@ -943,18 +943,22 @@
         min-height: 100dvh;
     }
 
-    /* The map takes the whole viewport above the news, so the 75vw box that
-       keeps it readable on a desktop becomes the full width here. */
+    /* The 75vw box that keeps the map readable on a desktop becomes the full
+       width here. The stage fills exactly the space above the nav bar: 10px
+       padding, a map that subtracts the bar, then 10px more. The news follows
+       immediately, so it scrolls up from behind the bar, not from a dead gap. */
     .map-stage {
         display: block;
         min-height: 0;
-        padding: calc(var(--navbar-height) + 10px) 10px 10px;
+        padding: 10px;
     }
 
     .map-shell {
         width: 100%;
-        height: calc(100dvh - var(--navbar-height) - 20px);
-        min-height: 360px;
+        height: calc(100dvh - var(--navbar-band) - 20px);
+        /* The cap also has to shrink with the viewport, or a short landscape
+           phone would push the dock down behind the bar. */
+        min-height: min(360px, calc(100dvh - var(--navbar-band) - 20px));
     }
 
     .map-canvas {
@@ -987,8 +991,8 @@
         padding: 6px 10px;
     }
 
-    /* The dock leaves the middle of the map and becomes a bar along the
-       bottom edge, inside the safe area. */
+    /* The dock leaves the middle of the map and becomes a bar along the bottom
+       edge of the map, directly above the nav bar. */
     .hazard-dock {
         right: 0;
         bottom: 0;
@@ -996,8 +1000,7 @@
         transform: none;
         justify-content: center;
         gap: 6px;
-        padding: 8px max(10px, var(--safe-right)) calc(8px + var(--safe-bottom))
-            max(10px, var(--safe-left));
+        padding: 8px max(10px, var(--safe-right)) 8px max(10px, var(--safe-left));
         background-color: color-mix(in srgb, var(--surface) 94%, transparent);
         border-top: 1px solid var(--line);
         backdrop-filter: blur(6px);
@@ -1022,7 +1025,7 @@
        gutter here; Overview already pads the page. */
     .map-page .disaster-news {
         width: 100%;
-        padding: 20px var(--layout-gutter) calc(40px + var(--safe-bottom));
+        padding: 20px var(--layout-gutter) calc(var(--navbar-band) + 32px);
     }
 
     .disaster-news .news-list {

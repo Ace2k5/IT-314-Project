@@ -10,12 +10,17 @@ import { LocationPicker } from './components/location/LocationPicker'
 import { MapView } from './components/leaflet/MapView'
 import { Overview, OverviewToggleButton } from './components/overview/Overview'
 import { Settings, SettingsToggleButton } from './components/settings/Settings'
+import { useMediaQuery, PHONE_QUERY } from './hooks/useMediaQuery'
 import { fontStack, useAppearanceStore } from './stores/useAppearanceStore'
 import { useUiStore } from './stores/useUiStore'
 import './navbar.css'
 import './responsive.css'
 
-/** How close (in px from the top) the pointer must be for the navbar to show. */
+/**
+ * How close (in px from the top) the pointer must be for the desktop navbar to
+ * show. The phone bar is pinned to the bottom and always visible, so the
+ * tracking below is desktop-only.
+ */
 const NAVBAR_REVEAL_ZONE = 80
 
 function App() {
@@ -25,15 +30,20 @@ function App() {
     const iconPopupSpeed = useAppearanceStore((state) => state.iconPopupSpeed)
     const fontFamily = useAppearanceStore((state) => state.fontFamily)
     const [isNavbarVisible, setIsNavbarVisible] = useState(false)
+    const isPhone = useMediaQuery(PHONE_QUERY)
 
     useEffect(() => {
+        // Nothing to reveal on a phone, and tracking the pointer there would
+        // re-render the whole app on every finger movement.
+        if (isPhone) return
+
         const handlePointerMove = (event: PointerEvent) => {
             setIsNavbarVisible(event.clientY <= NAVBAR_REVEAL_ZONE)
         }
 
         window.addEventListener('pointermove', handlePointerMove)
         return () => window.removeEventListener('pointermove', handlePointerMove)
-    }, [])
+    }, [isPhone])
 
     return (
         <div

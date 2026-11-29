@@ -319,7 +319,7 @@
 @media (max-width: 720px) {
     .overview-page {
         min-height: 100dvh;
-        padding: calc(var(--navbar-height) + 20px) var(--layout-gutter) 40px;
+        padding: 20px var(--layout-gutter) calc(var(--navbar-band) + 24px);
     }
 
     /* The page owns the gutter, so its children fill it. */
