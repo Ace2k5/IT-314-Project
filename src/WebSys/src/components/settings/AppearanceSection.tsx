@@ -1,12 +1,13 @@
 import {
     BASEMAP_OPTIONS,
+    THEME_PRESETS,
     FONT_OPTIONS,
     MAX_ICON_POP_SPEED,
     MIN_ICON_POP_SPEED,
     useAppearanceStore,
 } from '../../stores/useAppearanceStore'
 import { WEATHER_ICONS } from '../weather/weatherIcons'
-import darkModeIcon from './settings_assets/dark_mode_icon.png'
+import type { BasemapKey, FontKey } from '../../stores/useAppearanceStore'
 import type { SettingsSection } from './sections'
 import './AppearanceSection.css'
 
@@ -20,6 +21,7 @@ export function AppearanceSectionButton({ activeSection, setActiveSection }: Sec
         <button
             type="button"
             className={`btn-sidebar${activeSection === 'appearance' ? ' active' : ''}`}
+            aria-current={activeSection === 'appearance' ? 'page' : undefined}
             onClick={() => setActiveSection('appearance')}
         >
             <svg
@@ -46,6 +48,8 @@ export function AppearanceSection() {
     const setFontFamily = useAppearanceStore((state) => state.setFontFamily)
     const basemap = useAppearanceStore((state) => state.basemap)
     const setBasemap = useAppearanceStore((state) => state.setBasemap)
+    const preset = useAppearanceStore((state) => state.preset)
+    const setPreset = useAppearanceStore((state) => state.setPreset)
     const darkMode = useAppearanceStore((state) => state.darkMode)
     const setDarkMode = useAppearanceStore((state) => state.setDarkMode)
 
@@ -53,72 +57,37 @@ export function AppearanceSection() {
         <div className="appearance-section">
             <h2>Appearance</h2>
             <p className="section-description">
-                Choose your theme, typeface, and base map, and tune how hazard icons appear.
+                Adjust the colors, type and map on this device.
             </p>
 
-            <div className="appearance-group">
-                <h3 className="appearance-group-title">Theme</h3>
-                <div className="appearance-theme-toggle">
-                    <img className="appearance-theme-icon" src={darkModeIcon} alt="" />
-                    <span className="appearance-theme-label">
-                        <strong>Dark mode</strong>
-                        <small>{darkMode ? 'On' : 'Off'}</small>
-                    </span>
-                    <button
-                        type="button"
-                        role="switch"
-                        aria-label="Dark mode"
-                        aria-checked={darkMode}
-                        className={`appearance-switch${darkMode ? ' active' : ''}`}
-                        onClick={() => setDarkMode(!darkMode)}
-                    >
-                        <span />
-                    </button>
-                </div>
-            </div>
-
-            <div className="appearance-group">
-                <h3 className="appearance-group-title">Font</h3>
-                <div className="appearance-options" role="radiogroup" aria-label="Font">
-                    {FONT_OPTIONS.map((font) => (
-                        <button
-                            key={font.key}
-                            type="button"
-                            role="radio"
-                            aria-checked={fontFamily === font.key}
-                            className={`appearance-option${fontFamily === font.key ? ' active' : ''}`}
-                            style={{ fontFamily: font.stack }}
-                            onClick={() => setFontFamily(font.key)}
-                        >
-                            <span>{font.label}</span>
-                            {font.key === 'inter' ? (
-                                <span className="appearance-badge">Recommended</span>
-                            ) : null}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
-            <div className="appearance-group">
-                <h3 className="appearance-group-title">Map</h3>
-                <div className="appearance-options" role="radiogroup" aria-label="Map">
-                    {BASEMAP_OPTIONS.map((option) => (
-                        <button
-                            key={option.key}
-                            type="button"
-                            role="radio"
-                            aria-checked={basemap === option.key}
-                            className={`appearance-option${basemap === option.key ? ' active' : ''}`}
-                            onClick={() => setBasemap(option.key)}
-                        >
+            <fieldset className="preset-group">
+                <legend>Color preset</legend>
+                <div className="preset-list">
+                    {THEME_PRESETS.map((option) => (
+                        <label key={option.key} className="preset-option" data-preset={option.key}>
+                            <input type="radio" name="color-preset" value={option.key}
+                                checked={preset === option.key} onChange={() => setPreset(option.key)} />
+                            <span aria-hidden="true" className="preset-sample"><i /><i /><i /></span>
                             <span>{option.label}</span>
-                        </button>
+                        </label>
                     ))}
                 </div>
-                <p className="appearance-note">
-                    Base map drawn beneath the hazards, shelters, and weather.
-                </p>
-            </div>
+            </fieldset>
+
+            <label className="appearance-row"><span><strong>Dark mode</strong><small>Use darker surfaces with this preset.</small></span>
+                <input type="checkbox" role="switch" aria-label="Dark mode" checked={darkMode}
+                    onChange={(event) => setDarkMode(event.target.checked)} />
+            </label>
+            <label className="appearance-row"><span><strong>Typeface</strong><small>Text across the interface.</small></span>
+                <select aria-label="Typeface" value={fontFamily} onChange={(event) => setFontFamily(event.target.value as FontKey)}>
+                    {FONT_OPTIONS.map((font) => <option key={font.key} value={font.key}>{font.label}</option>)}
+                </select>
+            </label>
+            <label className="appearance-row"><span><strong>Basemap</strong><small>Map underneath the hazard layers.</small></span>
+                <select aria-label="Basemap" value={basemap} onChange={(event) => setBasemap(event.target.value as BasemapKey)}>
+                    {BASEMAP_OPTIONS.map((map) => <option key={map.key} value={map.key}>{map.label}</option>)}
+                </select>
+            </label>
 
             <div className="appearance-group">
                 <h3 className="appearance-group-title">Motion</h3>
@@ -134,7 +103,7 @@ export function AppearanceSection() {
 
                 <label className="appearance-control">
                     <span>
-                        Icon Popup Speed <strong>{iconPopupSpeed.toFixed(2)} s</strong>
+                        Marker animation duration <strong>{iconPopupSpeed.toFixed(2)} s</strong>
                     </span>
                     <input
                         className="appearance-range"
@@ -148,8 +117,7 @@ export function AppearanceSection() {
                 </label>
 
                 <p className="appearance-note">
-                    Applies to the weather, shelter, and location markers, plus the map dock
-                    icons.
+                    Applies to the weather, shelter, and location markers, plus the map icons.
                 </p>
             </div>
         </div>

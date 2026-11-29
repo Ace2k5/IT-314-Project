@@ -2,6 +2,7 @@ import { backend } from '../../api/backendClient'
 import { toShelterEntries } from '../leaflet/shelterUtils'
 import { useAlertStore } from '../../stores/useAlertStore'
 import { useHazardStore } from '../../stores/useHazardStore'
+import { useMapDockStore } from '../../stores/useMapDockStore'
 import { useLocationStore } from '../../stores/useLocationStore'
 import { useRouteStore } from '../../stores/useRouteStore'
 import { useShelterDataStore } from '../../stores/useShelterDataStore'
@@ -26,6 +27,7 @@ type SimulationKind = 'earthquake' | 'typhoon'
 
 async function routeToNearestShelter(origin: SimulationOrigin) {
     await useShelterDataStore.getState().loadShelters()
+    if (useAlertStore.getState().alert?.origin !== origin) return
     const centers = useShelterDataStore.getState().centers
     const nearest = toShelterEntries(centers ?? {}, origin)[0]
     if (!nearest) return
@@ -55,6 +57,7 @@ function startSimulation(kind: SimulationKind) {
         hazards.clearEarthquake()
     }
 
+    useMapDockStore.getState().setPanel(kind)
     useAlertStore.getState().start(kind, origin)
     useUiStore.getState().closeSettings()
     useUiStore.getState().closeLocationPicker()
@@ -71,6 +74,7 @@ export function DeveloperSectionButton({ activeSection, setActiveSection }: Sect
         <button
             type="button"
             className={`btn-sidebar${activeSection === 'developer' ? ' active' : ''}`}
+            aria-current={activeSection === 'developer' ? 'page' : undefined}
             onClick={() => setActiveSection('developer')}
         >
             <svg

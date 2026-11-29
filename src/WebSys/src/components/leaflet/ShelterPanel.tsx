@@ -10,7 +10,7 @@ type ShelterPanelProps = {
     ready: boolean
 }
 
-/** Contents of the draggable Shelters window. */
+/** Filter and browse evacuation centres from the map detail panel. */
 export function ShelterPanel({ shelters, ready }: ShelterPanelProps) {
     const status = useLocationStore((state) => state.status)
     const error = useLocationStore((state) => state.error)
@@ -23,6 +23,7 @@ export function ShelterPanel({ shelters, ready }: ShelterPanelProps) {
     const setRadiusMode = useShelterStore((state) => state.setRadiusMode)
     const radiusKm = useShelterStore((state) => state.radiusKm)
     const setRadiusKm = useShelterStore((state) => state.setRadiusKm)
+    const targetId = useRouteStore((state) => state.target?.id)
     const setRouteTarget = useRouteStore((state) => state.setTarget)
 
     const currentIndex = shelters.findIndex((shelter) => shelter.id === selectedId)
@@ -75,7 +76,7 @@ export function ShelterPanel({ shelters, ready }: ShelterPanelProps) {
                 </div>
             ) : (
                 <>
-                    <div className="shelter-controls">
+                    <details><summary>Shelter filters</summary><div className="shelter-controls">
                         <label className="shelter-control">
                             <span>
                                 Minimum spacing <strong>{minDistanceKm.toFixed(1)} km</strong>
@@ -116,7 +117,7 @@ export function ShelterPanel({ shelters, ready }: ShelterPanelProps) {
                                 />
                             </label>
                         ) : null}
-                    </div>
+                    </div></details>
 
                     <p className="shelter-count">{countLabel}</p>
 
@@ -139,6 +140,11 @@ export function ShelterPanel({ shelters, ready }: ShelterPanelProps) {
                         </p>
                     )}
 
+                    {current && targetId !== `shelter:${current.id}` && <button type="button" className="primary-action"
+                        onClick={() => {
+                            selectShelter(current.id)
+                            setRouteTarget({ id: `shelter:${current.id}`, latitude: current.center.lat, longitude: current.center.lon })
+                        }}>Show route</button>}
                     <div className="shelter-carousel">
                         <button
                             type="button"

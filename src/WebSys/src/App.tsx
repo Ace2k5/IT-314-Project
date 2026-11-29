@@ -1,70 +1,72 @@
-import { useEffect, useState } from 'react'
-import type { CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { AlertView } from './components/alerts/AlertView'
 import { Chat } from './components/chat/Chat'
 import { ChatToggleButton } from './components/chat/ChatToggleButton'
 import { Debug } from './components/debug/DebugPanel'
+import { Icon } from './components/Icon'
 import { MapToggleButton } from './components/leaflet/MapToggleButton'
 import { LocationPicker } from './components/location/LocationPicker'
 import { MapView } from './components/leaflet/MapView'
 import { Overview, OverviewToggleButton } from './components/overview/Overview'
 import { Settings, SettingsToggleButton } from './components/settings/Settings'
+import { PHONE_QUERY, useMediaQuery } from './hooks/useMediaQuery'
 import { fontStack, useAppearanceStore } from './stores/useAppearanceStore'
 import { useUiStore } from './stores/useUiStore'
 import './navbar.css'
 import './responsive.css'
 
-/** How close (in px from the top) the pointer must be for the navbar to show. */
-const NAVBAR_REVEAL_ZONE = 80
-
 function App() {
     const activePanel = useUiStore((state) => state.activePanel)
+    const backgroundPanel = useUiStore((state) => state.backgroundPanel)
     const isSettingsOpen = useUiStore((state) => state.isSettingsOpen)
     const isLocationPickerOpen = useUiStore((state) => state.isLocationPickerOpen)
-    const iconPopupSpeed = useAppearanceStore((state) => state.iconPopupSpeed)
-    const fontFamily = useAppearanceStore((state) => state.fontFamily)
-    const darkMode = useAppearanceStore((state) => state.darkMode)
-    const [isNavbarVisible, setIsNavbarVisible] = useState(false)
+    const showPanel = useUiStore((state) => state.showPanel)
+    const { iconPopupSpeed, fontFamily, darkMode, preset } = useAppearanceStore()
+    const mobile = useMediaQuery(PHONE_QUERY)
+    const chatOpen = activePanel === 'chat'
+    const page = chatOpen && !mobile ? backgroundPanel : activePanel
+    const launcher = useRef<HTMLButtonElement>(null)
+    const [sessionId] = useState(() => crypto.randomUUID?.() ?? `chat-${Date.now()}-${Math.random()}`)
 
-    useEffect(() => {
-        document.documentElement.classList.toggle('dark-mode', darkMode)
-        document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light'
-    }, [darkMode])
+    useLayoutEffect(() => {
+        const root = document.documentElement
+        root.dataset.preset = preset
+        root.classList.toggle('dark-mode', darkMode)
+        root.style.colorScheme = darkMode ? 'dark' : 'light'
+        root.style.setProperty('--font-family', fontStack(fontFamily))
+        root.style.setProperty('--icon-pop-speed', `${iconPopupSpeed}s`)
+    }, [darkMode, preset, fontFamily, iconPopupSpeed])
 
-    useEffect(() => {
-        const handlePointerMove = (event: PointerEvent) => {
-            setIsNavbarVisible(event.clientY <= NAVBAR_REVEAL_ZONE)
-        }
+    useLayoutEffect(() => { window.scrollTo(0, 0) }, [page])
 
-        window.addEventListener('pointermove', handlePointerMove)
-        return () => window.removeEventListener('pointermove', handlePointerMove)
-    }, [])
+    const closeChat = () => {
+        showPanel(backgroundPanel)
+        requestAnimationFrame(() => launcher.current?.focus())
+    }
 
     return (
-        <div
-            className="app-shell"
-            style={
-                {
-                    '--icon-pop-speed': `${iconPopupSpeed}s`,
-                    '--font-family': fontStack(fontFamily),
-                } as CSSProperties
-            }
-        >
-            <nav className={`navbar${isNavbarVisible ? ' navbar-visible' : ''}`}>
-                <OverviewToggleButton />
-                <MapToggleButton />
-                <ChatToggleButton />
-                <SettingsToggleButton />
-            </nav>
+        <div className="app-shell">
+            <header className="app-header">
+                <div className="header-inner">
+                    <div className="brand"><span className="brand-mark"><Icon name="shield" size={23} /></span>GeoSentinel</div>
+                    <nav className="navbar" aria-label="Primary navigation">
+                        <OverviewToggleButton active={page === 'overview'} />
+                        <MapToggleButton active={page === 'map'} />
+                        {mobile && <ChatToggleButton />}
+                        <SettingsToggleButton />
+                    </nav>
+                </div>
+            </header>
 
-            {activePanel === 'overview' ? <Overview /> : null}
-            {activePanel === 'map' ? <MapView /> : null}
-            {activePanel === 'chat' ? <Chat /> : null}
-            {activePanel === 'debug' ? <Debug /> : null}
-            {isLocationPickerOpen ? <LocationPicker /> : null}
             <AlertView />
-            {isSettingsOpen ? <Settings /> : null}
+            {page === 'overview' && <Overview />}
+            {page === 'map' && <MapView />}
+            {page === 'debug' && <Debug />}
+            {chatOpen && <Chat sessionId={sessionId} onClose={mobile ? undefined : closeChat} />}
+            {!mobile && <ChatToggleButton launcherRef={launcher} />}
+            {isSettingsOpen && <Settings />}
+            {isLocationPickerOpen && <LocationPicker />}
         </div>
     )
 }

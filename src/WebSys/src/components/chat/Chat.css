@@ -1,129 +1,17 @@
-.chat-page {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    width: min(900px, 92vw);
-    margin: 0 auto;
-    padding: calc(var(--navbar-height) + 24px) 0 56px;
-}
-
-.chat-box {
-    display: flex;
-    flex-direction: column;
-    height: min(640px, calc(100vh - var(--navbar-height) - 120px));
-    min-height: 380px;
-    overflow: hidden;
-    background-color: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-2);
-}
-
-.chat-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--line);
-}
-
-.chat-header h1 {
-    margin: 0;
-    font-size: 18px;
-    letter-spacing: -0.01em;
-}
-
-.chat-header p {
-    margin: 2px 0 0;
-    color: var(--ink-muted);
-    font-size: 12px;
-}
-
-.display-messages {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 12px;
-    padding: 18px 20px;
-    overflow-y: auto;
-    background-color: color-mix(in srgb, var(--calm-white) 55%, white);
-}
-
-:root.dark-mode .display-messages {
-    background-color: var(--surface-muted);
-}
-
-/* Empty state */
-
-.chat-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    max-width: 520px;
-    margin: auto;
-    padding: 20px;
-    text-align: center;
-}
-
-.chat-empty-icon {
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    background-color: var(--surface-tint);
-    border-radius: 50%;
-}
-
-.chat-empty-icon img {
-    width: 34px;
-    height: 34px;
-    object-fit: contain;
-}
-
-:root.dark-mode .chat-empty-icon img {
-    filter: invert(1) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
-}
-
-.chat-empty h2 {
-    margin: 4px 0 0;
-    font-size: 18px;
-    letter-spacing: -0.01em;
-}
-
-.chat-empty p {
-    margin: 0;
-    color: var(--ink-muted);
-    font-size: 13px;
-    line-height: 1.5;
-}
-
-.chat-suggestions {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 100%;
-    margin-top: 8px;
-}
-
-.chat-suggestions button {
-    padding: 10px 12px;
-    text-align: left;
-    background-color: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    color: var(--ink);
-    font-size: 13px;
-    transition:
-        background-color var(--speed) var(--ease),
-        border-color var(--speed) var(--ease);
-}
-
-.chat-suggestions button:hover {
-    background-color: var(--surface-tint);
-    border-color: var(--calm-blue);
-}
-
+.chat-floating { position: fixed; z-index: 2099; right: 28px; bottom: 84px; width: min(390px, calc(100vw - 40px)); }
+.chat-box { display: flex; flex-direction: column; height: min(565px, calc(100dvh - 104px)); min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-3); }
+.chat-header { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); background: var(--surface-muted); }
+.chat-header h2 { margin: 0; font-size: 21px; letter-spacing: -.04em; }
+.chat-header p { margin: 2px 0 0; font-size: 13px; color: var(--ink-muted); }
+.chat-header .icon-action { margin-left: auto; }
+.display-messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; }
+.chat-empty { margin: auto 0; }
+.chat-empty h2 { font-size: 21px; margin: 0; letter-spacing: -.04em; }
+.chat-empty p { font-size: 14px; color: var(--ink-muted); line-height: 1.5; margin: 6px 0 15px; }
+.chat-suggestions { display: grid; gap: 7px; }
+.chat-suggestions button { min-height: 44px; padding: 9px 12px; font-size: 14px; text-align: start; background: var(--surface); color: var(--calm-blue); border: 1px solid var(--line); border-radius: 9px; }
+.chat-suggestions button:hover { background: var(--surface-tint); }
+.composer-label { display: block; padding: 11px 16px 3px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 650; }
 /* Messages */
 
 .chat-message {
@@ -138,7 +26,7 @@
 .chat-message.user {
     align-self: flex-end;
     background-color: var(--surface-tint);
-    border-color: color-mix(in srgb, var(--calm-blue) 24%, white);
+    border-color: var(--line);
 }
 
 .chat-message.assistant {
@@ -232,14 +120,15 @@
 .input-field {
     display: flex;
     gap: 10px;
-    padding: 14px 16px;
+    padding: 3px 16px 14px;
     background-color: var(--surface);
-    border-top: 1px solid var(--line);
+
 }
 
 .input-field input {
     flex: 1;
-    height: 40px;
+    min-width: 0;
+    height: 44px;
     padding: 0 12px;
     background-color: var(--surface);
     border: 1px solid var(--line);
@@ -257,7 +146,7 @@
 }
 
 .input-field button {
-    height: 40px;
+    height: 44px;
     padding: 0 18px;
     background-color: var(--calm-blue);
     color: var(--ink-on-blue);
@@ -305,50 +194,8 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Chat on a phone                                                     */
-/* ------------------------------------------------------------------ */
 
-@media (max-width: 720px) {
-    .chat-page {
-        width: 100%;
-        gap: 16px;
-        padding: calc(var(--navbar-height) + 12px) var(--layout-gutter) 32px;
-    }
-
-    /* Fill the space between the nav bar and the bottom of the screen. */
-    .chat-box {
-        height: calc(100dvh - var(--navbar-height) - 100px);
-        min-height: 340px;
-    }
-
-    .chat-header {
-        padding: 12px 16px;
-    }
-
-    .display-messages {
-        gap: 10px;
-        padding: 14px 16px;
-    }
-
-    .chat-message {
-        max-width: 88%;
-    }
-
-    .chat-empty {
-        padding: 12px;
-    }
-
-    .input-field {
-        gap: 8px;
-        padding: 10px 12px;
-    }
-
-    .input-field input {
-        height: 44px;
-    }
-
-    .input-field button {
-        height: 44px;
-        padding: 0 14px;
-    }
-}
+.chat-error .secondary-action { display: flex; margin-top: 6px; }
+.chat-mobile { padding: 12px; }
+.chat-mobile .chat-box { height: calc(100dvh - var(--navbar-height) - 89px - var(--safe-bottom) - var(--safe-top)); min-height: 240px; box-shadow: none; }
+.chat-mobile .input-field input { font-size: 16px; }

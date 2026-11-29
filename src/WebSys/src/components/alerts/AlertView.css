@@ -1,30 +1,12 @@
-/* Only the page background pulses; the map and cards keep their own surfaces. */
-body.alert-active {
-    animation: alert-background-pulse 3s ease-in-out infinite;
-}
-
-@keyframes alert-background-pulse {
-    0%,
-    100% {
-        background-color: var(--surface-muted);
-    }
-    50% {
-        background-color: color-mix(in srgb, #d32f2f 20%, white);
-    }
-}
-
 .alert-banner {
-    position: fixed;
-    top: calc(var(--navbar-height) + 12px);
-    left: 50%;
-    z-index: 2600;
+    margin: 16px auto 0;
     display: flex;
     align-items: center;
     gap: 14px;
     width: min(720px, 94vw);
     padding: 14px 16px;
     color: white;
-    background: linear-gradient(135deg, #b71c1c, #d32f2f);
+    background: #8d283c;
     border: 1px solid rgba(255, 255, 255, 0.4);
     border-radius: var(--radius-lg);
     box-shadow: 0 16px 40px rgba(183, 28, 28, 0.45);
@@ -140,7 +122,7 @@ body.alert-active {
 
 @media (max-width: 720px) {
     .alert-banner {
-        top: calc(var(--navbar-height) + 8px);
+
         flex-wrap: wrap;
         gap: 10px;
         width: calc(100% - 20px);
@@ -164,13 +146,5 @@ body.alert-active {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    body.alert-active {
-        background-color: color-mix(in srgb, #d32f2f 16%, white);
-        animation: none;
-    }
 
-    .alert-banner {
-        animation: none;
-    }
-}
+.alert-primary, .alert-secondary { min-height: 44px; }

@@ -2,7 +2,7 @@ import { backend } from '../api/backendClient'
 import { useChatStore } from '../stores/useChatStore'
 import { useNewsStore } from '../stores/useNewsStore'
 import { useSettingsStore } from '../stores/useSettingsStore'
-import type { NewsItem } from '../types/api'
+import type { ChatMessage, NewsItem } from '../types/api'
 
 /** One frame of the SSE stream the backend forwards, plus our two own events. */
 type StreamFrame = {
@@ -12,128 +12,99 @@ type StreamFrame = {
     choices?: { delta?: { content?: string } }[]
 }
 
-export const NEWS_QUERY = 'Search up the latest news regarding Typhoons and Earthquakes.'
-
-type SendOptions = {
-    /** True only when the user pressed send, so the news trigger keeps their draft. */
-    clearDraft?: boolean
-}
-
-/**
- * Send one chat turn and stream the answer into the store.
- *
- * This is a plain module-level function on purpose: it is called from the
- * component tree *and* from the news trigger, and it must not be a hook.
- */
-export async function sendChatMessage(
-    input: string,
+/** The headline feed and the open chat can stream independent model requests. */
+export async function readModelReply(
+    history: ChatMessage[],
     sessionId: string,
-    { clearDraft = false }: SendOptions = {},
-): Promise<NewsItem[]> {
-    const chat = useChatStore.getState()
+    onText?: (text: string) => void,
+    onNews?: (items: NewsItem[]) => void,
+) {
+    const { api, apiKey, searchKey, selectedModel } = useSettingsStore.getState()
+    if (!api || !selectedModel) throw new Error('Pick an endpoint and a model in Settings first.')
+    const response = await backend.chatCompletions({ api, apiKey, searchKey, selectedModel, history, sessionId })
+    if (!response) throw new Error('Could not reach GeoSentinel. Check your connection and try again.')
+    if (!response.ok || !response.body) throw new Error(`The model endpoint answered with ${response.status}.`)
 
-    if (chat.isLoading) {
-        console.warn('[chat] A request is already in flight; ignoring this one.')
-        return []
+    let assistantText = ''
+    let news: NewsItem[] = []
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+
+    for (;;) {
+        const { value, done } = await reader.read()
+        if (done) break
+
+        buffer += decoder.decode(value, { stream: true })
+        // SSE frames are separated by a blank line.
+        const frames = buffer.split('\n\n')
+        buffer = frames.pop() ?? ''
+
+        for (const frame of frames) {
+            const line = frame.trim()
+            if (!line.startsWith('data:')) continue
+
+            const data = line.slice('data:'.length).trim()
+            if (data === '[DONE]') continue
+
+            let parsed: StreamFrame
+            try {
+                parsed = JSON.parse(data) as StreamFrame
+            } catch {
+                console.warn('[chat] Skipped a frame that was not valid JSON.')
+                continue
+            }
+
+            if (parsed.error) {
+                throw new Error(parsed.error)
+            }
+            if (parsed.type === 'news_data' && parsed.payload) {
+                news = parsed.payload
+                onNews?.(parsed.payload)
+                continue
+            }
+            if (parsed.type === 'reset') {
+                assistantText = ''
+                onText?.('')
+                continue
+            }
+
+            const token = parsed.choices?.[0]?.delta?.content
+            if (token) {
+                assistantText += token
+                onText?.(assistantText)
+            }
+        }
     }
 
-    const text = input.trim()
-    if (!text) return []
+    return { assistantText, news }
+}
 
-    const { api, apiKey, searchKey, selectedModel } = useSettingsStore.getState()
+export async function sendChatMessage(input: string, sessionId: string, { clearDraft = false } = {}) {
+    const chat = useChatStore.getState()
+    const text = input.trim()
+    if (!text || chat.isLoading) return
+    const { api, selectedModel } = useSettingsStore.getState()
     if (!api || !selectedModel) {
         chat.setError('Pick an endpoint and a model in Settings first.')
-        return []
+        return
     }
 
     chat.appendMessage({ role: 'user', content: text })
     if (clearDraft) chat.setDraft('')
     chat.setError(null)
-    chat.setStreamingText('')
     chat.setLoading(true)
-
-    let assistantText = ''
-    let news: NewsItem[] = []
-
+    chat.setStreamingText('')
+    useNewsStore.getState().clearNews()
     try {
-        const response = await backend.chatCompletions({
-            api,
-            apiKey,
-            searchKey,
-            selectedModel,
-            history: useChatStore.getState().history,
-            sessionId,
-        })
-
-        if (!response) {
-            chat.setError('Could not reach the backend. Is it running on port 9999?')
-            return []
-        }
-        if (!response.ok || !response.body) {
-            chat.setError(`The model endpoint answered with ${response.status}.`)
-            return []
-        }
-
-        const reader = response.body.getReader()
-        const decoder = new TextDecoder()
-        let buffer = ''
-
-        for (;;) {
-            const { value, done } = await reader.read()
-            if (done) break
-
-            buffer += decoder.decode(value, { stream: true })
-            // SSE frames are separated by a blank line.
-            const frames = buffer.split('\n\n')
-            buffer = frames.pop() ?? ''
-
-            for (const frame of frames) {
-                const line = frame.trim()
-                if (!line.startsWith('data:')) continue
-
-                const data = line.slice('data:'.length).trim()
-                if (data === '[DONE]') continue
-
-                let parsed: StreamFrame
-                try {
-                    parsed = JSON.parse(data) as StreamFrame
-                } catch {
-                    console.warn('[chat] Skipped a frame that was not valid JSON.')
-                    continue
-                }
-
-                if (parsed.error) {
-                    chat.setError(parsed.error)
-                    continue
-                }
-                if (parsed.type === 'news_data' && parsed.payload) {
-                    news = parsed.payload
-                    useNewsStore.getState().setNews(parsed.payload)
-                    continue
-                }
-                if (parsed.type === 'reset') {
-                    assistantText = ''
-                    chat.setStreamingText('')
-                    continue
-                }
-
-                const token = parsed.choices?.[0]?.delta?.content
-                if (token) {
-                    assistantText += token
-                    chat.setStreamingText(assistantText)
-                }
-            }
-        }
+        const reply = await readModelReply(useChatStore.getState().history, sessionId, chat.setStreamingText, useNewsStore.getState().setNews)
+        if (reply.assistantText) chat.appendMessage({ role: 'assistant', content: reply.assistantText })
     } catch (error) {
-        console.error('[chat] The stream failed.', error)
-        chat.setError('The connection dropped while the answer was streaming.')
+        const partial = useChatStore.getState().streamingText
+        if (partial) chat.appendMessage({ role: 'assistant', content: partial })
+        chat.setError(error instanceof Error ? error.message : 'The connection dropped. Please try again.')
     } finally {
-        if (assistantText) {
-            chat.appendMessage({ role: 'assistant', content: assistantText })
-        }
         chat.setStreamingText('')
         chat.setLoading(false)
     }
-
-    return news
 }

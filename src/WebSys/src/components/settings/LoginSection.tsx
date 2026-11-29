@@ -19,6 +19,7 @@ export function LoginSectionButton({ activeSection, setActiveSection, isLoggedIn
         <button
             type="button"
             className={`btn-sidebar${activeSection === 'login' ? ' active' : ''}`}
+            aria-current={activeSection === 'login' ? 'page' : undefined}
             onClick={() => setActiveSection('login')}
             title={isLoggedIn && username ? `Signed in as ${username}` : undefined}
         >

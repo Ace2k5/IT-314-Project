@@ -5,35 +5,31 @@ import { getOverviewWeather } from '../../cache/overviewWeather'
 import type { OverviewWeather } from '../../cache/overviewWeather'
 import { useLocationStore } from '../../stores/useLocationStore'
 import { useMapDockStore } from '../../stores/useMapDockStore'
+import { useRouteStore } from '../../stores/useRouteStore'
 import { useShelterStore } from '../../stores/useShelterStore'
 import { useUiStore } from '../../stores/useUiStore'
-import type { EvacuationCenters, ForecastDay } from '../../types/api'
+import type { EvacuationCenters, ForecastDay, WeatherKind } from '../../types/api'
 import { formatDistanceKm, toShelterEntries } from '../leaflet/shelterUtils'
 import { formatAccuracy } from '../../utils/locationFormat'
-import shelterIcon from '../leaflet/map_assets/shelter.png'
+import { Icon } from '../Icon'
+import type { IconName } from '../Icon'
+import { PageHeading } from '../PageHeading'
 import { DisasterNews } from '../news/DisasterNews'
-import { WEATHER_ICONS, WEATHER_LABELS } from '../weather/weatherIcons'
+import { WEATHER_LABELS } from '../weather/weatherIcons'
 import './Overview.css'
 
-export function OverviewToggleButton() {
-    const activePanel = useUiStore((state) => state.activePanel)
-    const togglePanel = useUiStore((state) => state.togglePanel)
-    const isOpen = activePanel === 'overview'
+const weatherGlyphs: Record<WeatherKind, IconName> = {
+    sunny: 'sun', rainy: 'rain', cloudy: 'cloud', snowy: 'snowy', stormy: 'stormy',
+}
 
-    return (
-        <button
-            type="button"
-            className={`nav-button${isOpen ? ' active' : ''}`}
-            onClick={() => togglePanel('overview')}
-        >
-            Overview
-        </button>
-    )
+export function OverviewToggleButton({ active }: { active: boolean }) {
+    const showPanel = useUiStore((state) => state.showPanel)
+    return <button type="button" className="nav-button" aria-current={active ? 'page' : undefined}
+        onClick={() => showPanel('overview')}><Icon name="overview" size={19} />Overview</button>
 }
 
 function forecastLabel(day: ForecastDay, index: number): string {
     if (index === 0) return 'Today'
-    if (index === 1) return 'Tomorrow'
 
     const parsed = new Date(`${day.date}T12:00:00`)
     if (Number.isNaN(parsed.getTime())) return day.date
@@ -51,12 +47,13 @@ export function Overview() {
     const coords = useLocationStore((state) => state.coords)
     const locationStatus = useLocationStore((state) => state.status)
     const locationError = useLocationStore((state) => state.error)
-    const openLocationPicker = useUiStore((state) => state.openLocationPicker)
+    const locationKey = coords ? `${coords.latitude},${coords.longitude}` : ''
 
     const [shelters, setShelters] = useState<EvacuationCenters | null>(null)
     const [sheltersReady, setSheltersReady] = useState(false)
-    const [weather, setWeather] = useState<OverviewWeather | null>(null)
-    const [weatherError, setWeatherError] = useState<string | null>(null)
+    const [reading, setReading] = useState<{ key: string; data: OverviewWeather | null } | null>(null)
+    const weather = reading?.key === locationKey ? reading.data : null
+    const weatherError = reading?.key === locationKey && !reading.data
     const [reloadToken, setReloadToken] = useState(0)
 
     useEffect(() => {
@@ -66,18 +63,13 @@ export function Overview() {
         void getOverviewWeather(coords.latitude, coords.longitude).then((data) => {
             if (cancelled) return
 
-            if (data) {
-                setWeather(data)
-                setWeatherError(null)
-            } else {
-                setWeatherError('The forecast could not be loaded.')
-            }
+            setReading({ key: locationKey, data })
         })
 
         return () => {
             cancelled = true
         }
-    }, [coords, reloadToken])
+    }, [coords, locationKey, reloadToken])
 
     // The weather session TTL is three minutes; checking every minute lets the
     // observed min/max update while Overview stays open.
@@ -113,161 +105,91 @@ export function Overview() {
         // Show the direct nearest route; turn off a radius that would hide it.
         useShelterStore.getState().setRadiusMode(false)
         useShelterStore.getState().selectShelter(nearestShelter.id)
+        useRouteStore.getState().setTarget({
+            id: `shelter:${nearestShelter.id}`,
+            latitude: nearestShelter.center.lat,
+            longitude: nearestShelter.center.lon,
+        })
         useMapDockStore.getState().setPanel('shelter')
-        useUiStore.getState().togglePanel('map')
+        useUiStore.getState().showPanel('map')
     }
 
-    const locationLine = coords
-        ? `${coords.latitude.toFixed(3)}, ${coords.longitude.toFixed(3)} · ${
-              coords.source === 'manual'
-                  ? 'Pinned manually'
-                  : `±${formatAccuracy(coords.accuracy)}`
-          }`
-        : locationStatus === 'locating'
-          ? 'Finding your location…'
-          : (locationError ?? 'Location access has not been granted yet.')
-
     return (
-        <main className="overview-page">
-            <section className="overview-hero">
-                <p className="overview-eyebrow">Your local forecast</p>
-                <h1>{weather?.place ? `Near ${weather.place}` : 'Your location'}</h1>
-                <p className="overview-coords">{locationLine}</p>
-                {coords ? (
-                    <button
-                        type="button"
-                        className="overview-location-change"
-                        onClick={openLocationPicker}
-                    >
-                        Change location
-                    </button>
-                ) : null}
-
-                {!coords ? (
-                    <div className="overview-status">
-                        <p>
-                            {locationStatus === 'locating'
-                                ? 'Waiting for the browser to share your position…'
-                                : 'Allow location access to see the temperature and forecast where you are.'}
-                        </p>
-                        <button
-                            type="button"
-                            className="overview-action"
-                            onClick={openLocationPicker}
-                            disabled={locationStatus === 'locating'}
-                        >
-                            {locationStatus === 'locating' ? 'Locating…' : 'Find location'}
-                        </button>
+        <main className="content-page overview-page">
+            <PageHeading title="Local overview" description="Your forecast and closest evacuation centre." />
+            <div className="overview-grid">
+                <section className="overview-hero" aria-labelledby="forecast-heading">
+                    <div className="forecast-heading">
+                        <div><p className="section-kicker">Your local forecast</p>
+                            <h2 id="forecast-heading">{weather?.place ? `Near ${weather.place}` : 'Your location'}</h2>
+                        </div>
+                        {coords && <span className="location-tag">
+                            {coords.source === 'manual' ? 'Manual pin' : 'Device location'}
+                        </span>}
                     </div>
-                ) : weatherError && !weather ? (
-                    <div className="overview-status">
-                        <p>
-                            The forecast could not be loaded. Check that the backend is running
-                            on port 9999.
-                        </p>
-                        <button
-                            type="button"
-                            className="overview-action"
-                            onClick={() => setReloadToken((token) => token + 1)}
-                        >
-                            Retry
-                        </button>
-                    </div>
-                ) : !weather ? (
-                    <p className="overview-loading">Loading your local forecast…</p>
-                ) : (
-                    <>
-                        <div className="overview-now">
-                            <img
-                                className="overview-now-icon"
-                                src={WEATHER_ICONS[weather.current.weatherIcon]}
-                                alt=""
-                            />
-                            <div className="overview-now-temp">
-                                {Math.round(weather.current.temperature)}
-                                <span>{weather.current.temperatureUnit}</span>
-                            </div>
-                            <div className="overview-now-meta">
-                                <strong>{WEATHER_LABELS[weather.current.weatherIcon]}</strong>
-                                <span>
-                                    Observed low {Math.round(weather.min)}° · high{' '}
-                                    {Math.round(weather.max)}°
-                                </span>
-                                <span className="overview-updated">
-                                    Updated {updatedLabel(weather.fetchedAt)}
-                                </span>
+                    {!coords ? (
+                        <div className="forecast-empty">
+                            <span className="weather-symbol"><Icon name="cloud" size={40} /></span>
+                            <div><strong>{locationStatus === 'locating' ? 'Finding your location…' : 'Where would you like the forecast?'}</strong>
+                                <p>{locationError || 'Choose a point on the map or use your device location.'}</p>
                             </div>
                         </div>
-
-                        <ol className="overview-forecast">
-                            {weather.daily.slice(0, 5).map((day, index) => (
-                                <li className="forecast-day" key={day.date}>
-                                    <span className="forecast-day-label">
-                                        {forecastLabel(day, index)}
-                                    </span>
-                                    <img src={WEATHER_ICONS[day.weatherIcon]} alt="" />
-                                    <span className="forecast-temps">
-                                        <strong>{Math.round(day.temperatureMax)}°</strong>
-                                        <span>{Math.round(day.temperatureMin)}°</span>
-                                    </span>
-                                </li>
-                            ))}
-                        </ol>
-                    </>
-                )}
-            </section>
-
-            <section className="overview-shelter" aria-labelledby="closest-shelter-heading">
-                <div className="overview-shelter-icon">
-                    <img src={shelterIcon} alt="" />
-                </div>
-                <div className="overview-shelter-body">
-                    <p className="overview-eyebrow">Nearest to you</p>
-                    <h2 id="closest-shelter-heading">Closest shelter</h2>
-
-                    {!coords ? (
-                        <p className="overview-shelter-note">
-                            Allow location access to find the nearest evacuation centre.
-                        </p>
-                    ) : !sheltersReady ? (
-                        <p className="overview-shelter-note">Loading shelters…</p>
-                    ) : nearestShelter ? (
-                        <>
-                            <p className="overview-shelter-name">
-                                {nearestShelter.center.name}
-                            </p>
-                            <p className="overview-shelter-meta">
-                                {nearestShelter.center.type} ·{' '}
-                                {formatDistanceKm(nearestShelter.distanceKm)} away
-                            </p>
-                            {nearestShelter.center.address ? (
-                                <p className="overview-shelter-address">
-                                    {nearestShelter.center.address}
-                                </p>
-                            ) : null}
-                        </>
+                    ) : weatherError ? (
+                        <div className="forecast-empty" role="status"><div>
+                            <strong>Forecast unavailable</strong><p>Check your connection and try again.</p>
+                            <button className="secondary-action" onClick={() => setReloadToken((token) => token + 1)}>Retry forecast</button>
+                        </div></div>
+                    ) : !weather ? (
+                        <p className="forecast-empty" role="status">Loading your local forecast…</p>
                     ) : (
-                        <p className="overview-shelter-note">
-                            No shelters are available right now.
-                        </p>
+                        <>
+                            <div className="overview-now">
+                                <span className="weather-symbol"><Icon name={weatherGlyphs[weather.current.weatherIcon]} size={44} /></span>
+                                <strong className="temperature">{Math.round(weather.current.temperature)}°<small>{weather.current.temperatureUnit.replace('°', '')}</small></strong>
+                                <div className="reading-meta"><b>{WEATHER_LABELS[weather.current.weatherIcon]}</b>
+                                    <span>Observed low {Math.round(weather.min)}° · high {Math.round(weather.max)}°</span>
+                                    <span>Updated {updatedLabel(weather.fetchedAt)}</span>
+                                </div>
+                            </div>
+                            <ol className="overview-forecast" aria-label="Five-day forecast">
+                                {weather.daily.slice(0, 5).map((day, index) => (
+                                    <li key={day.date}>
+                                        <b>{forecastLabel(day, index)}</b>
+                                        <span role="img" aria-label={WEATHER_LABELS[day.weatherIcon]}><Icon name={weatherGlyphs[day.weatherIcon]} size={21} /></span>
+                                        <span aria-label={`High ${Math.round(day.temperatureMax)}, low ${Math.round(day.temperatureMin)} degrees`}>
+                                            <b>{Math.round(day.temperatureMax)}°</b> {Math.round(day.temperatureMin)}°
+                                        </span>
+                                    </li>
+                                ))}
+                            </ol>
+                        </>
                     )}
-                </div>
+                    {coords && <p className="forecast-source">{coords.latitude.toFixed(3)}, {coords.longitude.toFixed(3)}
+                        {coords.source === 'auto' && ` · Accuracy ±${formatAccuracy(coords.accuracy)}`}
+                        {weather && ' · Open-Meteo'}</p>}
+                </section>
 
-                {nearestShelter ? (
-                    <button
-                        type="button"
-                        className="overview-shelter-action"
-                        onClick={showShelterOnMap}
-                    >
-                        Show on map
-                    </button>
-                ) : null}
-            </section>
-
+                <section className="overview-shelter" aria-labelledby="closest-shelter-heading">
+                    <span className="feature-icon"><Icon name="shelter" size={25} /></span>
+                    <p className="section-kicker">Nearest to you</p>
+                    <h2 id="closest-shelter-heading">Closest shelter</h2>
+                    <div className="shelter-summary">
+                        {!coords ? <p>Set your location to find a nearby evacuation centre.</p>
+                        : !sheltersReady ? <p role="status">Loading shelters…</p>
+                        : nearestShelter ? <>
+                            <strong>{nearestShelter.center.name}</strong>
+                            <p>{nearestShelter.center.type} · {formatDistanceKm(nearestShelter.distanceKm)} away</p>
+                            {nearestShelter.center.address && <p>{nearestShelter.center.address}</p>}
+                        </> : <p>No shelters are available right now.</p>}
+                    </div>
+                    {nearestShelter && <button className="primary-action" onClick={showShelterOnMap}>
+                        <Icon name="route" size={18} />Show on map
+                    </button>}
+                </section>
+            </div>
             <section className="disaster-news overview-news" aria-labelledby="overview-news-heading">
-                <h2 id="overview-news-heading" className="news-heading">
-                    Latest Disaster News
-                </h2>
+                <span className="feature-icon"><Icon name="news" /></span>
+                <h2 id="overview-news-heading">Latest disaster news</h2>
                 <DisasterNews />
             </section>
         </main>
