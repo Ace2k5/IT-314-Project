@@ -95,6 +95,20 @@
     filter: drop-shadow(0 0 1px white);
 }
 
+/* Desktop only: the original dock's window is dragged by its title band. On a
+   phone the panel is a sheet, so grabbing there would fight the scroll. */
+@media (min-width: 721px) {
+    .app-shell[data-layout="original"] .map-details h2 {
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+    }
+
+    .app-shell[data-layout="original"] .map-details.dragging h2 {
+        cursor: grabbing;
+    }
+}
+
 @media (max-width: 720px) {
     .app-shell[data-layout="original"] {
         padding-bottom: var(--safe-bottom);

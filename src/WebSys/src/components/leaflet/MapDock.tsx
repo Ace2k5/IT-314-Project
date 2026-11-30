@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { useMapDockActions } from '../../hooks/useMapDockActions'
+import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery'
 import { useAppearanceStore } from '../../stores/useAppearanceStore'
 import type { MapPanel } from '../../stores/useMapDockStore'
 import { useShelterEntries } from '../../hooks/useShelterEntries'
@@ -26,6 +27,17 @@ type PickableEvent = {
     severitytext?: string | null
     alertlevel?: string | null
 }
+
+type DragState = {
+    pointerId: number
+    startX: number
+    startY: number
+    originX: number
+    originY: number
+    rect: DOMRect
+}
+
+const VIEWPORT_MARGIN = 8
 
 /** Newest events first; a missing date sorts last. */
 function sortNewest<T extends { initialdate?: string | null }>(events: T[]): T[] {
@@ -108,6 +120,7 @@ const layers = [
 
 export function MapDock({ children, route }: { children: ReactNode; route: ReturnType<typeof useRoadRoute> }) {
     const original = useAppearanceStore((state) => state.layout === 'original')
+    const isPhone = useMediaQuery(PHONE_QUERY)
     const clearRoute = useRouteStore((state) => state.clearTarget)
     const { openPanel, closePanel, togglePanel } = useMapDockActions()
     const hazards = useHazardStore()
@@ -118,6 +131,70 @@ export function MapDock({ children, route }: { children: ReactNode; route: Retur
     const active = layers.find((layer) => layer.key === openPanel) ?? layers[0]
     const [collapsedLayer, setCollapsedLayer] = useState<MapPanel | null | undefined>(null)
     const expanded = !original || openPanel !== collapsedLayer
+
+    // The original dock floats over the map and is dragged by its title band.
+    // Desktop only: on a phone the panel is a sheet, and a drag there would
+    // fight the scroll gesture.
+    const draggable = original && !isPhone
+    const panelRef = useRef<HTMLElement | null>(null)
+    const dragRef = useRef<DragState | null>(null)
+    const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
+    const [dragging, setDragging] = useState(false)
+    const wasExpanded = useRef(expanded)
+
+    // Closing and reopening returns the window to its default spot; switching
+    // between layers keeps wherever the user dragged it.
+    useEffect(() => {
+        if (!wasExpanded.current && expanded) setDragOffset({ x: 0, y: 0 })
+        wasExpanded.current = expanded
+    }, [expanded])
+
+    const handleDragStart = (event: ReactPointerEvent<HTMLElement>) => {
+        if (!draggable) return
+        // The close button lives in the title band; pressing it must not drag.
+        if ((event.target as HTMLElement).closest('button')) return
+
+        const rect = panelRef.current?.getBoundingClientRect()
+        if (!rect) return
+
+        event.preventDefault()
+        dragRef.current = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            originX: dragOffset.x,
+            originY: dragOffset.y,
+            rect,
+        }
+        event.currentTarget.setPointerCapture(event.pointerId)
+        setDragging(true)
+    }
+
+    const handleDragMove = (event: ReactPointerEvent<HTMLElement>) => {
+        const drag = dragRef.current
+        if (!drag || drag.pointerId !== event.pointerId) return
+
+        const dx = event.clientX - drag.startX
+        const dy = event.clientY - drag.startY
+        const maxLeft = Math.max(VIEWPORT_MARGIN, window.innerWidth - drag.rect.width - VIEWPORT_MARGIN)
+        const maxTop = Math.max(VIEWPORT_MARGIN, window.innerHeight - drag.rect.height - VIEWPORT_MARGIN)
+        const left = Math.min(Math.max(drag.rect.left + dx, VIEWPORT_MARGIN), maxLeft)
+        const top = Math.min(Math.max(drag.rect.top + dy, VIEWPORT_MARGIN), maxTop)
+
+        setDragOffset({
+            x: drag.originX + (left - drag.rect.left),
+            y: drag.originY + (top - drag.rect.top),
+        })
+    }
+
+    const handleDragEnd = (event: ReactPointerEvent<HTMLElement>) => {
+        if (!dragRef.current) return
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId)
+        }
+        dragRef.current = null
+        setDragging(false)
+    }
 
     return <div className="map-workspace">
         <div className="map-layers" role="group" aria-label="Map layers">
@@ -139,14 +216,32 @@ export function MapDock({ children, route }: { children: ReactNode; route: Retur
         </div>
         <div className="map-layout">
             {children}
-            <aside className="map-details" id="map-details" aria-labelledby="map-detail-title" hidden={!expanded}>
+            <aside
+                ref={panelRef}
+                className={`map-details${dragging ? ' dragging' : ''}`}
+                id="map-details"
+                aria-labelledby="map-detail-title"
+                hidden={!expanded}
+                style={
+                    draggable
+                        ? { transform: `translate(calc(-50% + ${dragOffset.x}px), ${dragOffset.y}px)` }
+                        : undefined
+                }
+            >
                 {original && <button type="button" className="icon-action map-detail-close"
                     aria-label="Close map details" onClick={() => {
                         setCollapsedLayer(openPanel)
                         document.getElementById(`map-layer-${openPanel ?? 'weather'}`)?.focus()
                     }}><Icon name="close" size={18} /></button>}
                 <span className="feature-icon"><Icon name={active.icon} size={23} /></span>
-                <h2 id="map-detail-title">{active.title}</h2>
+                <h2
+                    id="map-detail-title"
+                    title={draggable ? 'Drag to move' : undefined}
+                    onPointerDown={handleDragStart}
+                    onPointerMove={handleDragMove}
+                    onPointerUp={handleDragEnd}
+                    onPointerCancel={handleDragEnd}
+                >{active.title}</h2>
                 {openPanel === 'shelter' ? <ShelterPanel shelters={shelters} ready={ready} />
                 : openPanel === 'earthquake' ? (
                     hazards.selectedEarthquake && !showList ? <HazardShowcase hazard="earthquake" event={hazards.selectedEarthquake}
