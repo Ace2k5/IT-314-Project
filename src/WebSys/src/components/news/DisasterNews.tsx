@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { backend } from '../../api/backendClient'
 import { getCachedNews, loadDisasterNews } from '../../cache/newsCache'
 import { useNewsStore } from '../../stores/useNewsStore'
 import { useSettingsStore } from '../../stores/useSettingsStore'
@@ -38,9 +39,9 @@ function NewsSkeleton() {
 }
 
 /**
- * Triggers the "latest disasters" search once the endpoint, model, and search
- * key are configured. The result lives in newsCache, so switching panels does
- * not fire the search again.
+ * Triggers the "latest disasters" search once the endpoint and model are set
+ * and some search key exists (the user's, or the server's). The result lives
+ * in newsCache, so switching panels does not fire the search again.
  */
 export function DisasterNews() {
     const api = useSettingsStore((state) => state.api)
@@ -50,8 +51,23 @@ export function DisasterNews() {
     const openSettings = useUiStore((state) => state.toggleSettings)
     const items = useNewsStore((state) => state.items)
     const [status, setStatus] = useState<'idle' | 'loading' | 'done'>('idle')
+    // The backend falls back to the server's own Tavily key, so a personal one
+    // is only needed when the server has none.
+    const [serverKeyAvailable, setServerKeyAvailable] = useState(false)
 
-    const isConfigured = Boolean(api.trim() && selectedModel.trim() && searchKey.trim())
+    useEffect(() => {
+        let cancelled = false
+        void backend.getConfig().then((config) => {
+            if (!cancelled) setServerKeyAvailable(Boolean(config?.search_key_available))
+        })
+        return () => {
+            cancelled = true
+        }
+    }, [])
+
+    const isConfigured = Boolean(
+        api.trim() && selectedModel.trim() && (searchKey.trim() || serverKeyAvailable),
+    )
     const newsKey = `${api.trim()}|${selectedModel.trim()}|${searchKey.trim()}`
 
     const cached = getCachedNews(newsKey)
@@ -92,8 +108,8 @@ export function DisasterNews() {
                 </span>
                 <div className="news-empty-body">
                     <p>
-                        News loads after you set an endpoint, a model, and a Search API key in
-                        Settings.
+                        News loads after you set an endpoint and a model in Settings. A Search
+                        API key is only needed when the server has none.
                     </p>
                     <button type="button" className="news-empty-btn" onClick={openSettings}>
                         Open Settings

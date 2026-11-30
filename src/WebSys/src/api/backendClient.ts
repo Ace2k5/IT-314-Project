@@ -169,6 +169,19 @@ export const backend = {
         }
     },
 
+    /** Non-secret setup hints, such as whether the server has its own search key. */
+    async getConfig(): Promise<{ search_key_available: boolean } | null> {
+        try {
+            return await readJson<{ search_key_available: boolean }>(
+                await fetch(`${BACKEND_URL}/config`),
+                'config',
+            )
+        } catch {
+            console.error('[backend] The config endpoint is unreachable.')
+            return null
+        }
+    },
+
     /** Detailed weather for each city (shown when zoomed in). */
     async getWeather(): Promise<WeatherMap | null> {
         try {
@@ -311,7 +324,13 @@ export const backend = {
             const response = await fetch(`${BACKEND_URL}/api/save`, {
                 method: 'POST',
                 headers: JSON_HEADERS,
-                body: JSON.stringify({ api, key }),
+                body: JSON.stringify({
+                    username,
+                    api,
+                    api_key: key,
+                    search_key: searchKey,
+                    model,
+                }),
             })
             return await readJson<{ saved: boolean; reason?: string }>(response, 'api/save')
         } catch {

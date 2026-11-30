@@ -13,11 +13,12 @@ from io import StringIO
 from typing import Any
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 import datetime
 
 from backend import errors
+from backend.config import get_tavily_key
 from backend.api import earthquake, routing, stream_message, util, weather, shelters, typhoon
 from backend.geography import locations
 from backend.request_models import models
@@ -239,6 +240,11 @@ def register_status_routes(app: FastAPI) -> None:
     def get_status() -> dict[str, str]:
         return {"text": "Connection Successful"}
 
+    @app.get("/config")
+    def get_config() -> dict[str, bool]:
+        """Non-secret setup hints, so the UI knows when a key is optional."""
+        return {"search_key_available": bool(get_tavily_key())}
+
 
 def register_route_routes(app: FastAPI) -> None:
     @app.get("/route")
@@ -365,36 +371,56 @@ def register_auth_routes(app: FastAPI, database: Database) -> None:
         }
 
 
+def _v1_url(endpoint: str, path: str) -> str:
+    """Join ``path`` onto an OpenAI-compatible base URL.
+
+    The settings panel asks for the base URL, but pasting one that already
+    ends in ``/v1`` is common enough that it must not become ``/v1/v1/...``.
+    """
+    base = endpoint.rstrip("/")
+    if base.endswith("/v1"):
+        base = base[: -len("/v1")]
+    return f"{base}/v1{path}"
+
+
 def register_model_routes(app: FastAPI) -> None:
     @app.post("/models")
     def get_models(credentials: models.Credentials) -> list[dict[str, Any]]:
-        endpoint = credentials.api.rstrip("/")
-        try:
-            response = httpx.get(f"{endpoint}/v1/models", timeout=10)
-        except httpx.HTTPError as error:
-            log.error("[Models] Could not reach %s: %s", endpoint, error)
-            return []
+        """Proxy the endpoint's model list so the browser never needs the key."""
+        endpoint = credentials.api
+        url = _v1_url(endpoint, "/models")
+        headers = {"Authorization": f"Bearer {credentials.key}"} if credentials.key else {}
 
+        try:
+            response = httpx.get(url, timeout=10, headers=headers)
+        except httpx.HTTPError as error:
+            log.error("[Models] Could not reach %s: %s", url, error)
+            raise HTTPException(status_code=502, detail="The endpoint could not be reached.") from error
+
+        # Fail with a non-2xx: an empty 200 would read as "no models", which is a
+        # different problem from "the endpoint rejected this key".
         if not response.is_success:
-            log.error("[Models] %s answered with status %s", endpoint, response.status_code)
-            return []
+            log.error("[Models] %s answered with status %s", url, response.status_code)
+            raise HTTPException(
+                status_code=502,
+                detail=f"The endpoint answered with status {response.status_code}.",
+            )
 
         try:
             payload = response.json()
-        except ValueError:
-            log.error("[Models] %s returned unreadable JSON", endpoint)
-            return []
+        except ValueError as error:
+            log.error("[Models] %s returned unreadable JSON", url)
+            raise HTTPException(status_code=502, detail="The endpoint returned unreadable JSON.") from error
 
         data = payload.get("data", []) if isinstance(payload, dict) else []
-        log.info("[Models] Returning %s model(s) for %s", len(data), endpoint)
+        log.info("[Models] Returning %s model(s) for %s", len(data), url)
         return data
 
 
 def register_chat_routes(app: FastAPI) -> None:
     @app.post("/chat/completions")
     async def chat_completions(request: models.ChatRequest):
-        base_url = request.api.rstrip("/")
-        url = f"{base_url}/v1/chat/completions"
+        url = _v1_url(request.api, "/chat/completions")
         log.info("[Chat] Proxying to %s using %s", url, request.selected_model)
 
         payload: dict[str, Any] = {
