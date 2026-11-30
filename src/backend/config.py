@@ -10,6 +10,7 @@ exported variable always wins over the file.
 from __future__ import annotations
 
 import os
+import tempfile
 from pathlib import Path
 
 # src/backend/config.py -> src/backend -> src -> repository root
@@ -42,6 +43,28 @@ def load_env_file(path: Path = ENV_PATH) -> None:
             continue
 
         os.environ.setdefault(key, value.strip().strip('"').strip("'"))
+
+
+def writable_path(local: Path, env_var: str) -> Path:
+    """Return a writable location for a file the process writes at runtime.
+
+    ``env_var`` wins when it is set.  A Vercel Function runs from a read-only
+    bundle whose only writable directory is /tmp, so there -- and anywhere else
+    the target directory refuses writes -- the file goes to scratch space
+    instead, where it lasts only as long as the process does.
+    """
+    override = os.getenv(env_var)
+    if override:
+        return Path(override)
+
+    # Vercel sets this in the function runtime; /tmp is per instance.
+    if os.getenv("VERCEL"):
+        return Path(tempfile.gettempdir()) / local.name
+
+    if os.access(local.parent, os.W_OK):
+        return local
+
+    return Path(tempfile.gettempdir()) / local.name
 
 
 def get_tavily_key() -> str | None:

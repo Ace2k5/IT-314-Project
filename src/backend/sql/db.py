@@ -8,28 +8,15 @@ and saved keys are throwaway, while everything else is refetched from GDACS or
 re-ingested from the tracked GeoJSON.  DATABASE_PATH overrides both.
 """
 
-import os
 import sqlite3
-import tempfile
 from pathlib import Path
+
+from backend.config import writable_path
 
 
 def _database_path() -> Path:
     """Return the SQLite file to use, preferring local storage when possible."""
-    override = os.getenv("DATABASE_PATH")
-    if override:
-        return Path(override)
-
-    # Vercel sets this in the function runtime; /tmp is per instance.
-    if os.getenv("VERCEL"):
-        return Path(tempfile.gettempdir()) / "Database.db"
-
-    local = Path(__file__).parent / "Database.db"
-    if os.access(local.parent, os.W_OK):
-        return local
-
-    # Read-only bundle without the VERCEL marker: scratch space still works.
-    return Path(tempfile.gettempdir()) / "Database.db"
+    return writable_path(Path(__file__).parent / "Database.db", "DATABASE_PATH")
 
 
 class Database:
