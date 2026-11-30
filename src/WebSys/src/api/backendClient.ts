@@ -46,7 +46,9 @@ export type AuthResult = {
     model?: string
 }
 
-const BACKEND_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9999'
+// Same-origin in the deployed app (vercel.json sends /api to FastAPI) and
+// http://localhost:9999/api during local development; see .env.development.
+const BACKEND_URL = import.meta.env.VITE_API_URL ?? '/api'
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
 
@@ -321,7 +323,7 @@ export const backend = {
         model,
     }: SavedCredentials): Promise<{ saved: boolean; reason?: string } | null> {
         try {
-            const response = await fetch(`${BACKEND_URL}/api/save`, {
+            const response = await fetch(`${BACKEND_URL}/save`, {
                 method: 'POST',
                 headers: JSON_HEADERS,
                 body: JSON.stringify({

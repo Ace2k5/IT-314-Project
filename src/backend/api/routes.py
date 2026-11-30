@@ -280,7 +280,7 @@ def register_log_routes(app: FastAPI, log_buffer: StringIO) -> None:
 
 
 def register_credential_routes(app: FastAPI, database: Database) -> None:
-    @app.post("/api/save")
+    @app.post("/save")
     def save_credentials(credentials: models.CredentialsUpdate) -> dict[str, Any]:
         """Store an account's endpoint and keys so the next login restores them.
 

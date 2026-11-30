@@ -28,6 +28,13 @@ logger.setup_log(log_buffer)
 log = logging.getLogger(__name__)
 
 app = FastAPI()
+
+# Every endpoint is mounted under "/api" so a single rewrite in vercel.json can
+# separate the two services: "/api/(.*)" goes to this FastAPI service and every
+# other path goes to the built Vite app. Locally that means the frontend talks
+# to "http://localhost:9999/api"; see src/WebSys/.env.development.
+api = FastAPI()
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=FRONTEND_ORIGINS,
@@ -39,16 +46,18 @@ app.add_middleware(
 database = db.Database()
 shelters.check_table(database)
 
-routes.register_weather_routes(app)
-routes.register_earthquake_routes(app, database)
-routes.register_typhoon_routes(app, database)
-routes.register_status_routes(app)
-routes.register_log_routes(app, log_buffer)
-routes.register_credential_routes(app, database)
-routes.register_auth_routes(app, database)
-routes.register_model_routes(app)
-routes.register_chat_routes(app)
-routes.register_shelter_routes(app, database)
-routes.register_route_routes(app)
+routes.register_weather_routes(api)
+routes.register_earthquake_routes(api, database)
+routes.register_typhoon_routes(api, database)
+routes.register_status_routes(api)
+routes.register_log_routes(api, log_buffer)
+routes.register_credential_routes(api, database)
+routes.register_auth_routes(api, database)
+routes.register_model_routes(api)
+routes.register_chat_routes(api)
+routes.register_shelter_routes(api, database)
+routes.register_route_routes(api)
+
+app.mount("/api", api)
 
 log.info("[Server started]")
