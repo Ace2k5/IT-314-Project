@@ -34,6 +34,12 @@ function App() {
     const isPhone = useMediaQuery(PHONE_QUERY)
 
     useEffect(() => {
+        // Every color is a :root CSS variable, so the palette switches by
+        // putting a class on <html>; the map layers read the same variables.
+        document.documentElement.classList.toggle('dark-mode', darkMode)
+    }, [darkMode])
+
+    useEffect(() => {
         // Nothing to reveal on a phone, and tracking the pointer there would
         // re-render the whole app on every finger movement.
         if (isPhone) return
