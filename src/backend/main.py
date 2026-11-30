@@ -3,7 +3,16 @@
 from __future__ import annotations
 
 import logging
+import sys
 from io import StringIO
+from pathlib import Path
+
+# Vercel loads this file from the repository root as "src.backend.main", so
+# "/var/task" is on sys.path while "/var/task/src" is not, and the project is not
+# installed into the bundle's environment.  Putting the parent of the "backend"
+# package on the path keeps the absolute imports below working there.  Locally
+# the package is already installed, so this insert changes nothing.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
