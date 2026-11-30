@@ -1,4 +1,4 @@
-"""Application entry point: ``uv run python -m uvicorn main:app --reload --port 9999``."""
+"""Application entry point: ``uv run uvicorn main:app --reload --port 9999``."""
 
 from __future__ import annotations
 
