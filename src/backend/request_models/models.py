@@ -17,6 +17,17 @@ class Credentials(BaseModel):
     api: str
     key: str = ""
 
+
+class CredentialsUpdate(BaseModel):
+    """An account plus the API settings to store against it."""
+
+    username: str
+    api: str = ""
+    api_key: str = ""
+    search_key: str = ""
+    model: str = ""
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str
@@ -47,6 +58,7 @@ class RegisterRequest(BaseModel):
     api: str = ""
     api_key: str = ""
     search_key: str = ""
+    model: str = ""
 
 
 class LoginRequest(BaseModel):
@@ -59,3 +71,4 @@ class UserResponse(BaseModel):
     api: str
     api_key: str
     search_key: str
+    model: str = ""

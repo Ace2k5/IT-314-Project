@@ -109,10 +109,18 @@ class Database:
             password    TEXT NOT NULL,
             api         TEXT NOT NULL DEFAULT '',
             api_key     TEXT NOT NULL DEFAULT '',
-            search_key  TEXT NOT NULL DEFAULT ''
+            search_key  TEXT NOT NULL DEFAULT '',
+            model       TEXT NOT NULL DEFAULT ''
         );
                             '''
         )
+
+        # CREATE TABLE IF NOT EXISTS never widens a table that already exists,
+        # so a database made before a column was added needs it here.
+        users_columns = {row["name"] for row in self.cursor.execute("PRAGMA table_info(Users)")}
+        if "model" not in users_columns:
+            self.cursor.execute("ALTER TABLE Users ADD COLUMN model TEXT NOT NULL DEFAULT ''")
+
         self.connection.commit()
         
     def check_db(self):

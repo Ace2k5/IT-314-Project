@@ -40,6 +40,7 @@ export function ApiSection() {
     const api = useSettingsStore((state) => state.api)
     const apiKey = useSettingsStore((state) => state.apiKey)
     const searchKey = useSettingsStore((state) => state.searchKey)
+    const username = useSettingsStore((state) => state.username)
     const selectedModel = useSettingsStore((state) => state.selectedModel)
     const models = useSettingsStore((state) => state.models)
     const setApi = useSettingsStore((state) => state.setApi)
@@ -57,18 +58,55 @@ export function ApiSection() {
         setStatus('')
 
         const fetched = await backend.getModels({ api, key: apiKey })
-        setIsConnecting(false)
+        const messages: string[] = []
 
         if (!fetched) {
-            setStatus('Could not read the model list. Check the endpoint and the key.')
-            return
+            messages.push('Could not read the model list. Check the endpoint and the key.')
+        } else {
+            setModels(fetched)
+            messages.push(
+                fetched.length === 0
+                    ? 'The endpoint answered but listed no models.'
+                    : `Loaded ${fetched.length} model(s).`,
+            )
         }
-        setModels(fetched)
-        setStatus(
-            fetched.length === 0
-                ? 'The endpoint answered but listed no models.'
-                : `Loaded ${fetched.length} model(s).`,
-        )
+
+        // Connecting is also what stores the settings on the account, so the
+        // next login restores exactly what worked here.
+        if (username) {
+            const saved = await backend.saveCredentials({
+                username,
+                api,
+                key: apiKey,
+                searchKey,
+                model: selectedModel,
+            })
+            messages.push(
+                saved?.saved
+                    ? 'Saved to your account.'
+                    : 'Could not save these settings to your account.',
+            )
+        }
+
+        setIsConnecting(false)
+        setStatus(messages.join(' '))
+    }
+
+    /**
+     * Picking a model is a settings change too, so it is written straight to
+     * the account; Connect stays the authoritative save for everything else.
+     */
+    const chooseModel = (modelId: string) => {
+        setSelectedModel(modelId)
+        if (username) {
+            void backend.saveCredentials({
+                username,
+                api,
+                key: apiKey,
+                searchKey,
+                model: modelId,
+            })
+        }
     }
 
     return (
@@ -104,12 +142,20 @@ export function ApiSection() {
                 <label htmlFor="search-key">Search API Key</label>
                 <input
                     id="search-key"
-                    type="text"
+                    type="password"
+                    autoComplete="off"
                     placeholder="Leave empty to use TAVILY_API_KEY from the server .env"
                     value={searchKey}
                     onChange={(event) => setSearchKey(event.target.value)}
                 />
             </div>
+
+            {username ? null : (
+                <p className="field-hint">
+                    Not signed in: these settings last for this tab only. Log in under
+                    Account, then press Connect to save them.
+                </p>
+            )}
 
             <button className="connect-btn" type="submit" disabled={isConnecting}>
                 {isConnecting ? 'Connecting...' : 'Connect'}
@@ -123,7 +169,7 @@ export function ApiSection() {
                         key={model.id}
                         type="button"
                         className={`model-item${selectedModel === model.id ? ' active' : ''}`}
-                        onClick={() => setSelectedModel(model.id)}
+                        onClick={() => chooseModel(model.id)}
                     >
                         {model.id}
                     </button>

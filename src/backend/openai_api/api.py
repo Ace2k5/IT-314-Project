@@ -1,7 +1,7 @@
-"""Persistence helpers for provider credentials.
+"""Persistence helpers for the legacy ``API`` table.
 
-Not wired into a route yet: ``POST /api/save`` is a stub until user profiles
-exist.  Kept so the storage layer is already in place when that lands.
+Superseded by the per-user columns on ``Users`` that ``POST /api/save``
+writes; nothing calls this module today.
 """
 
 from __future__ import annotations

@@ -28,6 +28,7 @@ export type RegisterRequest = {
     api: string
     api_key: string
     search_key: string
+    model: string
 }
 
 export type LoginRequest = {
@@ -42,6 +43,7 @@ export type AuthResult = {
     api?: string
     api_key?: string
     search_key?: string
+    model?: string
 }
 
 const BACKEND_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9999'
@@ -51,6 +53,13 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' }
 export type ApiCredentials = {
     api: string
     key: string
+}
+
+/** The endpoint, keys and model as they are stored on an account. */
+export type SavedCredentials = ApiCredentials & {
+    username: string
+    searchKey: string
+    model: string
 }
 
 /** [latitude, longitude] pairs ready for a Leaflet Polyline. */
@@ -288,10 +297,16 @@ export const backend = {
     },
 
     /**
-     * Reserved for the user-profile feature: `POST /api/save` is a stub that
-     * reports `saved: false` until credentials can be tied to an account.
+     * Stores the endpoint and keys against `username` so the next login can
+     * restore them. `POST /api/save` updates the profile row.
      */
-    async saveCredentials({ api, key }: ApiCredentials): Promise<{ saved: boolean; reason?: string } | null> {
+    async saveCredentials({
+        username,
+        api,
+        key,
+        searchKey,
+        model,
+    }: SavedCredentials): Promise<{ saved: boolean; reason?: string } | null> {
         try {
             const response = await fetch(`${BACKEND_URL}/api/save`, {
                 method: 'POST',

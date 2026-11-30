@@ -275,11 +275,31 @@ def register_log_routes(app: FastAPI, log_buffer: StringIO) -> None:
 
 def register_credential_routes(app: FastAPI, database: Database) -> None:
     @app.post("/api/save")
-    def save_credentials(credentials: models.Credentials) -> dict[str, Any]:
-        # TODO(user profiles): persist against an authenticated user instead of
-        # keeping the key in the browser for the lifetime of the tab.
-        log.info("[Credentials] Save requested for %s", credentials.api)
-        return {"saved": False, "reason": "User profiles are not implemented yet."}
+    def save_credentials(credentials: models.CredentialsUpdate) -> dict[str, Any]:
+        """Store an account's endpoint and keys so the next login restores them.
+
+        The browser never persists the key itself; the Users row is the only
+        long-lived copy.
+        """
+        log.info("[Credentials] Saving API settings for %s", credentials.username)
+        database.cursor.execute(
+            "UPDATE Users SET api = ?, api_key = ?, search_key = ?, model = ?"
+            " WHERE username = ?",
+            (
+                credentials.api,
+                credentials.api_key,
+                credentials.search_key,
+                credentials.model,
+                credentials.username,
+            ),
+        )
+        database.connection.commit()
+
+        if database.cursor.rowcount == 0:
+            log.warning("[Credentials] No account named %s", credentials.username)
+            return {"saved": False, "reason": "No account with that username."}
+
+        return {"saved": True}
 
 
 def register_auth_routes(app: FastAPI, database: Database) -> None:
@@ -289,8 +309,16 @@ def register_auth_routes(app: FastAPI, database: Database) -> None:
         hashed = hashlib.sha256(request.password.encode()).hexdigest()
         try:
             database.cursor.execute(
-                "INSERT INTO Users (username, password, api, api_key, search_key) VALUES (?, ?, ?, ?, ?)",
-                (request.username, hashed, request.api, request.api_key, request.search_key),
+                "INSERT INTO Users (username, password, api, api_key, search_key, model)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    request.username,
+                    hashed,
+                    request.api,
+                    request.api_key,
+                    request.search_key,
+                    request.model,
+                ),
             )
             database.connection.commit()
             return {"success": True}
@@ -303,7 +331,8 @@ def register_auth_routes(app: FastAPI, database: Database) -> None:
         import hashlib
         hashed = hashlib.sha256(request.password.encode()).hexdigest()
         database.cursor.execute(
-            "SELECT id, username, api, api_key, search_key FROM Users WHERE username = ? AND password = ?",
+            "SELECT id, username, api, api_key, search_key, model"
+            " FROM Users WHERE username = ? AND password = ?",
             (request.username, hashed),
         )
         row = database.cursor.fetchone()
@@ -315,12 +344,13 @@ def register_auth_routes(app: FastAPI, database: Database) -> None:
             "api": row["api"],
             "api_key": row["api_key"],
             "search_key": row["search_key"],
+            "model": row["model"],
         }
 
     @app.get("/auth/me")
     def get_current_user(username: str) -> dict[str, Any] | None:
         database.cursor.execute(
-            "SELECT username, api, api_key, search_key FROM Users WHERE username = ?",
+            "SELECT username, api, api_key, search_key, model FROM Users WHERE username = ?",
             (username,),
         )
         row = database.cursor.fetchone()
@@ -331,6 +361,7 @@ def register_auth_routes(app: FastAPI, database: Database) -> None:
             "api": row["api"],
             "api_key": row["api_key"],
             "search_key": row["search_key"],
+            "model": row["model"],
         }
 
 

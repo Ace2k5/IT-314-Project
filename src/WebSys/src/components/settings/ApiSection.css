@@ -41,3 +41,11 @@
     border-color: var(--calm-blue);
     font-weight: 600;
 }
+
+/* Shown while nobody is signed in: the fields are tab-lifetime only. */
+.field-hint {
+    margin: 0 0 14px;
+    color: var(--ink-muted);
+    font-size: 12px;
+    line-height: 1.45;
+}

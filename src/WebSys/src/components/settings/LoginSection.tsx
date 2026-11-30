@@ -49,7 +49,9 @@ export function LoginSection() {
     const apiKey = useSettingsStore((state) => state.apiKey)
     const searchKey = useSettingsStore((state) => state.searchKey)
     const username = useSettingsStore((state) => state.username)
+    const selectedModel = useSettingsStore((state) => state.selectedModel)
     const setUsername = useSettingsStore((state) => state.setUsername)
+    const setSelectedModel = useSettingsStore((state) => state.setSelectedModel)
     const setApi = useSettingsStore((state) => state.setApi)
     const setApiKey = useSettingsStore((state) => state.setApiKey)
     const setSearchKey = useSettingsStore((state) => state.setSearchKey)
@@ -81,6 +83,7 @@ export function LoginSection() {
                 api,
                 api_key: apiKey,
                 search_key: searchKey,
+                model: selectedModel,
             })
 
             if (result?.success) {
@@ -95,11 +98,27 @@ export function LoginSection() {
             const result = await backend.loginUser({ username: inputUsername, password: inputPassword })
 
             if (result?.success) {
+                const savedApi = result.api ?? ''
+                const savedApiKey = result.api_key ?? ''
+                const savedSearchKey = result.search_key ?? ''
+                const savedModel = result.model ?? ''
                 setUsername(result.username || '')
-                setApi(result.api || '')
-                setApiKey(result.api_key || '')
-                setSearchKey(result.search_key || '')
-                setStatus('')
+
+                // The account wins once it has anything stored. An account with
+                // nothing saved must not wipe what was already typed here, which
+                // is why the merge is all-or-nothing instead of per field.
+                if (savedApi || savedApiKey || savedSearchKey || savedModel) {
+                    setApi(savedApi)
+                    setApiKey(savedApiKey)
+                    setSearchKey(savedSearchKey)
+                    setSelectedModel(savedModel)
+                    setStatus('')
+                } else {
+                    setStatus(
+                        'Signed in. No API settings are saved on this account yet - ' +
+                        'open the API tab and press Connect once to store them.',
+                    )
+                }
             } else {
                 setStatus(result?.error || 'Login failed.')
             }
