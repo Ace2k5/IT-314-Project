@@ -28,8 +28,8 @@ export const useUiStore = create<UiState>((set) => ({
     activePanel: 'overview',
     backgroundPanel: 'overview',
     isSettingsOpen: false,
-    settingsSection: 'appearance',
-    openSettings: (settingsSection = 'appearance') => set({ isSettingsOpen: true, settingsSection }),
+    settingsSection: 'login',
+    openSettings: (settingsSection = 'login') => set({ isSettingsOpen: true, settingsSection }),
     isLocationPickerOpen: false,
     togglePanel: (panel) =>
         set((state) => ({

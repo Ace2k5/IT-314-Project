@@ -50,23 +50,23 @@ export function Settings() {
 
                 <div className="settings-body">
                     <nav className="sidebar" aria-label="Settings sections">
-                        <AppearanceSectionButton
+                        <LoginSectionButton
+                            activeSection={activeSection}
+                            setActiveSection={setActiveSection}
+                            isLoggedIn={isLoggedIn}
+                            username={username}
+                        />
+                        <ApiSectionButton
                             activeSection={activeSection}
                             setActiveSection={setActiveSection}
                         />
-                        <ApiSectionButton
+                        <AppearanceSectionButton
                             activeSection={activeSection}
                             setActiveSection={setActiveSection}
                         />
                         <DeveloperSectionButton
                             activeSection={activeSection}
                             setActiveSection={setActiveSection}
-                        />
-                        <LoginSectionButton
-                            activeSection={activeSection}
-                            setActiveSection={setActiveSection}
-                            isLoggedIn={isLoggedIn}
-                            username={username}
                         />
                     </nav>
 
