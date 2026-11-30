@@ -29,6 +29,7 @@ function App() {
     const isLocationPickerOpen = useUiStore((state) => state.isLocationPickerOpen)
     const iconPopupSpeed = useAppearanceStore((state) => state.iconPopupSpeed)
     const fontFamily = useAppearanceStore((state) => state.fontFamily)
+    const darkMode = useAppearanceStore((state) => state.darkMode)
     const [isNavbarVisible, setIsNavbarVisible] = useState(false)
     const isPhone = useMediaQuery(PHONE_QUERY)
 
