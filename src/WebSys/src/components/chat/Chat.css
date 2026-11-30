@@ -312,12 +312,12 @@
     .chat-page {
         width: 100%;
         gap: 16px;
-        padding: calc(var(--navbar-height) + 12px) var(--layout-gutter) 32px;
+        padding: 16px var(--layout-gutter) calc(var(--navbar-band) + 12px);
     }
 
-    /* Fill the space between the nav bar and the bottom of the screen. */
+    /* Fill the space between the top of the screen and the bar below. */
     .chat-box {
-        height: calc(100dvh - var(--navbar-height) - 100px);
+        height: calc(100dvh - var(--navbar-band) - 28px);
         min-height: 340px;
     }
 

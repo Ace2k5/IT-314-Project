@@ -175,6 +175,7 @@ node_modules/
 # external folders
 .kilo
 .acl-recovery
+.dsh-acl-reports
 
 # databsae
 *.db

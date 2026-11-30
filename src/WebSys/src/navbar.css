@@ -197,13 +197,21 @@ a:focus-visible {
 /* The Nav Bar on a phone                                              */
 /* ------------------------------------------------------------------ */
 
-/* Four pills have to share one narrow row, so they become equal columns
-   instead of sizing themselves to their labels. */
+/* On a phone the bar lives at the bottom edge, where a thumb reaches it, and
+   it stays put: there is no pointer to reveal it with. Four pills still share
+   one narrow row, so they become equal columns. */
 @media (max-width: 720px) {
     .navbar {
+        top: auto;
+        bottom: 0;
         gap: 8px;
-        padding-right: max(var(--layout-gutter), var(--safe-right));
-        padding-left: max(var(--layout-gutter), var(--safe-left));
+        height: var(--navbar-band);
+        padding: 0 max(var(--layout-gutter), var(--safe-right)) var(--safe-bottom)
+            max(var(--layout-gutter), var(--safe-left));
+        border-top: 1px solid color-mix(in srgb, var(--calm-blue) 70%, var(--calm-black));
+        border-bottom: none;
+        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
+        transform: none;
     }
 
     .navbar .nav-button {
