@@ -13,9 +13,10 @@ import { formatDistanceKm, toShelterEntries } from '../leaflet/shelterUtils'
 import { formatAccuracy } from '../../utils/locationFormat'
 import { Icon } from '../Icon'
 import type { IconName } from '../Icon'
-import { PageHeading } from '../PageHeading'
+import { LocationButton, PageHeading } from '../PageHeading'
+import { useAppearanceStore } from '../../stores/useAppearanceStore'
 import { DisasterNews } from '../news/DisasterNews'
-import { WEATHER_LABELS } from '../weather/weatherIcons'
+import { WEATHER_ICONS, WEATHER_LABELS } from '../weather/weatherIcons'
 import './Overview.css'
 
 const weatherGlyphs: Record<WeatherKind, IconName> = {
@@ -44,6 +45,8 @@ function updatedLabel(fetchedAt: number): string {
 }
 
 export function Overview() {
+    const original = useAppearanceStore((state) => state.layout === 'original')
+    const ForecastTitle = original ? 'h1' : 'h2'
     const coords = useLocationStore((state) => state.coords)
     const locationStatus = useLocationStore((state) => state.status)
     const locationError = useLocationStore((state) => state.error)
@@ -116,17 +119,18 @@ export function Overview() {
 
     return (
         <main className="content-page overview-page">
-            <PageHeading title="Local overview" description="Your forecast and closest evacuation centre." />
+            {!original && <PageHeading title="Local overview" description="Your forecast and closest evacuation centre." />}
             <div className="overview-grid">
                 <section className="overview-hero" aria-labelledby="forecast-heading">
                     <div className="forecast-heading">
                         <div><p className="section-kicker">Your local forecast</p>
-                            <h2 id="forecast-heading">{weather?.place ? `Near ${weather.place}` : 'Your location'}</h2>
+                            <ForecastTitle id="forecast-heading">{weather?.place ? `Near ${weather.place}` : 'Your location'}</ForecastTitle>
                         </div>
                         {coords && <span className="location-tag">
                             {coords.source === 'manual' ? 'Manual pin' : 'Device location'}
                         </span>}
                     </div>
+                    {original && <LocationButton />}
                     {!coords ? (
                         <div className="forecast-empty">
                             <span className="weather-symbol"><Icon name="cloud" size={40} /></span>
@@ -144,7 +148,9 @@ export function Overview() {
                     ) : (
                         <>
                             <div className="overview-now">
-                                <span className="weather-symbol"><Icon name={weatherGlyphs[weather.current.weatherIcon]} size={44} /></span>
+                                <span className="weather-symbol">{original
+                                    ? <img src={WEATHER_ICONS[weather.current.weatherIcon]} alt="" />
+                                    : <Icon name={weatherGlyphs[weather.current.weatherIcon]} size={44} />}</span>
                                 <strong className="temperature">{Math.round(weather.current.temperature)}°<small>{weather.current.temperatureUnit.replace('°', '')}</small></strong>
                                 <div className="reading-meta"><b>{WEATHER_LABELS[weather.current.weatherIcon]}</b>
                                     <span>Observed low {Math.round(weather.min)}° · high {Math.round(weather.max)}°</span>
@@ -155,7 +161,9 @@ export function Overview() {
                                 {weather.daily.slice(0, 5).map((day, index) => (
                                     <li key={day.date}>
                                         <b>{forecastLabel(day, index)}</b>
-                                        <span role="img" aria-label={WEATHER_LABELS[day.weatherIcon]}><Icon name={weatherGlyphs[day.weatherIcon]} size={21} /></span>
+                                        <span role="img" aria-label={WEATHER_LABELS[day.weatherIcon]}>{original
+                                            ? <img src={WEATHER_ICONS[day.weatherIcon]} alt="" />
+                                            : <Icon name={weatherGlyphs[day.weatherIcon]} size={21} />}</span>
                                         <span aria-label={`High ${Math.round(day.temperatureMax)}, low ${Math.round(day.temperatureMin)} degrees`}>
                                             <b>{Math.round(day.temperatureMax)}°</b> {Math.round(day.temperatureMin)}°
                                         </span>
@@ -187,9 +195,9 @@ export function Overview() {
                     </button>}
                 </section>
             </div>
-            <section className="disaster-news overview-news" aria-labelledby="overview-news-heading">
-                <span className="feature-icon"><Icon name="news" /></span>
-                <h2 id="overview-news-heading">Latest disaster news</h2>
+            <section className={original ? 'disaster-news' : 'disaster-news overview-news'} aria-labelledby="overview-news-heading">
+                {!original && <span className="feature-icon"><Icon name="news" /></span>}
+                <h2 id="overview-news-heading" className={original ? 'news-heading' : undefined}>Latest disaster news</h2>
                 <DisasterNews />
             </section>
         </main>

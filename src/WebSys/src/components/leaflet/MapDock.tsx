@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useMapDockActions } from '../../hooks/useMapDockActions'
+import { useAppearanceStore } from '../../stores/useAppearanceStore'
+import type { MapPanel } from '../../stores/useMapDockStore'
 import { useShelterEntries } from '../../hooks/useShelterEntries'
 import { useHazardStore } from '../../stores/useHazardStore'
 import { useShelterDataStore } from '../../stores/useShelterDataStore'
@@ -105,6 +107,7 @@ const layers = [
 ] as const
 
 export function MapDock({ children, route }: { children: ReactNode; route: ReturnType<typeof useRoadRoute> }) {
+    const original = useAppearanceStore((state) => state.layout === 'original')
     const clearRoute = useRouteStore((state) => state.clearTarget)
     const { openPanel, closePanel, togglePanel } = useMapDockActions()
     const hazards = useHazardStore()
@@ -113,12 +116,22 @@ export function MapDock({ children, route }: { children: ReactNode; route: Retur
     const coords = useLocationStore((state) => state.coords)
     const [showList, setShowList] = useState(false)
     const active = layers.find((layer) => layer.key === openPanel) ?? layers[0]
+    const [collapsedLayer, setCollapsedLayer] = useState<MapPanel | null | undefined>(null)
+    const expanded = !original || openPanel !== collapsedLayer
 
-    return <>
+    return <div className="map-workspace">
         <div className="map-layers" role="group" aria-label="Map layers">
             {layers.map((layer) => <button key={layer.label} className="secondary-action" type="button"
-                aria-pressed={layer.key === openPanel} onClick={() => {
-                    if (layer.key === openPanel) return
+                id={`map-layer-${layer.key ?? 'weather'}`}
+                aria-pressed={layer.key === openPanel}
+                aria-controls={original ? 'map-details' : undefined}
+                aria-expanded={original ? layer.key === openPanel && expanded : undefined}
+                onClick={() => {
+                    if (layer.key === openPanel) {
+                        if (original) setCollapsedLayer(expanded ? openPanel : undefined)
+                        return
+                    }
+                    setCollapsedLayer(undefined)
                     setShowList(false)
                     if (layer.key) togglePanel(layer.key)
                     else closePanel()
@@ -126,7 +139,12 @@ export function MapDock({ children, route }: { children: ReactNode; route: Retur
         </div>
         <div className="map-layout">
             {children}
-            <aside className="map-details" aria-labelledby="map-detail-title">
+            <aside className="map-details" id="map-details" aria-labelledby="map-detail-title" hidden={!expanded}>
+                {original && <button type="button" className="icon-action map-detail-close"
+                    aria-label="Close map details" onClick={() => {
+                        setCollapsedLayer(openPanel)
+                        document.getElementById(`map-layer-${openPanel ?? 'weather'}`)?.focus()
+                    }}><Icon name="close" size={18} /></button>}
                 <span className="feature-icon"><Icon name={active.icon} size={23} /></span>
                 <h2 id="map-detail-title">{active.title}</h2>
                 {openPanel === 'shelter' ? <ShelterPanel shelters={shelters} ready={ready} />
@@ -153,5 +171,5 @@ export function MapDock({ children, route }: { children: ReactNode; route: Retur
                 </div>}
             </aside>
         </div>
-    </>
+    </div>
 }

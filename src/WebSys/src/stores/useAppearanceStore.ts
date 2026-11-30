@@ -40,6 +40,8 @@ export const THEME_PRESETS = [
 export type ThemePreset = typeof THEME_PRESETS[number]['key']
 
 type AppearanceState = {
+    layout: 'original' | 'redesigned'
+    setLayout: (layout: AppearanceState['layout']) => void
     preset: ThemePreset
     setPreset: (preset: ThemePreset) => void
     /** Seconds an icon takes to pop in. */
@@ -60,6 +62,8 @@ type AppearanceState = {
 export const useAppearanceStore = create<AppearanceState>()(
     persist(
         (set) => ({
+            layout: 'redesigned',
+            setLayout: (layout) => set({ layout }),
             iconPopupSpeed: DEFAULT_ICON_POP_SPEED,
             fontFamily: 'inter',
             basemap: 'openfreemap',

@@ -42,6 +42,8 @@ export function AppearanceSectionButton({ activeSection, setActiveSection }: Sec
 }
 
 export function AppearanceSection() {
+    const layout = useAppearanceStore((state) => state.layout)
+    const setLayout = useAppearanceStore((state) => state.setLayout)
     const iconPopupSpeed = useAppearanceStore((state) => state.iconPopupSpeed)
     const setIconPopupSpeed = useAppearanceStore((state) => state.setIconPopupSpeed)
     const fontFamily = useAppearanceStore((state) => state.fontFamily)
@@ -57,8 +59,26 @@ export function AppearanceSection() {
         <div className="appearance-section">
             <h2>Appearance</h2>
             <p className="section-description">
-                Adjust the colors, type and map on this device.
+                Choose how GeoSentinel looks on this device.
             </p>
+
+            <fieldset className="preset-group">
+                <legend>Website layout</legend>
+                <div className="layout-options">
+                    <label>
+                        <input type="radio" name="website-layout" checked={layout === 'original'}
+                            onChange={() => setLayout('original')} />
+                        <strong>Original</strong>
+                        <small>Centered forecast, top tabs and full-page chat.</small>
+                    </label>
+                    <label>
+                        <input type="radio" name="website-layout" checked={layout === 'redesigned'}
+                            onChange={() => setLayout('redesigned')} />
+                        <strong>Redesigned</strong>
+                        <small>Dashboard with floating desktop chat and bottom tabs on mobile.</small>
+                    </label>
+                </div>
+            </fieldset>
 
             <fieldset className="preset-group">
                 <legend>Color preset</legend>

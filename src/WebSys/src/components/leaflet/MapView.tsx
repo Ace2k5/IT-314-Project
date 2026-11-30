@@ -71,6 +71,16 @@ function RadiusFocus({ latitude, longitude }: { latitude: number; longitude: num
     return null
 }
 
+function MapResize() {
+    const map = useMap()
+    useEffect(() => {
+        const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }))
+        observer.observe(map.getContainer())
+        return () => observer.disconnect()
+    }, [map])
+    return null
+}
+
 /** Zoom to the simulated hazard when high alert starts. */
 function AlertFocus() {
     const map = useMap()
@@ -200,6 +210,7 @@ export function MapView() {
                             )}
                             {weatherVisible ? <WeatherLayer /> : null}
                             <RouteLayer points={route.result?.coordinates} />
+                            <MapResize />
                             <AlertFocus />
                             <UserLocationMarker />
                             <ShelterMarkers

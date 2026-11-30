@@ -116,6 +116,30 @@
 
 .preset-group { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
 .preset-group legend { margin: 0 0 9px; padding: 0; font-size: 15px; font-weight: 680; }
+.layout-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.layout-options label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    align-items: center;
+    gap: 5px 8px;
+    padding: 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    cursor: pointer;
+}
+.layout-options input { width: 16px; height: 16px; margin: 0; }
+.layout-options strong { font-size: 14px; }
+.layout-options small { grid-column: 2; color: var(--ink-muted); font-size: 12px; line-height: 1.45; }
+.layout-options label:has(:checked) { border-color: var(--calm-blue); background: var(--surface-tint); }
+.layout-options label:has(:focus-visible) { outline: 3px solid var(--calm-blue); outline-offset: 2px; }
+@media (max-width: 480px) {
+    .layout-options { grid-template-columns: 1fr; }
+}
 .preset-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
 .preset-option { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 3px; padding: 11px 8px;
     border: 1px solid var(--line-strong); border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600; }
