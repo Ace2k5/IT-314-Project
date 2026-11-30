@@ -1,101 +1,127 @@
+@font-face {
+    font-family: Inter;
+    src: url('/InterVariable.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+/* Each preset has a daylight accent and a higher-luminance night accent. */
+:root, [data-preset="coastal"] {
+    --day-accent: #194e9d;
+    --night-accent: #a4c7ff;
+    --preset-tint: #e5effd;
+    --preset-page: #f2f5f9;
+    --night-page: #111923;
+    --night-card: #1b2735;
+}
+[data-preset="forest"] {
+    --day-accent: #126358;
+    --night-accent: #83d9c6;
+    --preset-tint: #dff2ec;
+    --preset-page: #f1f6f3;
+    --night-page: #101b19;
+    --night-card: #1b2a27;
+}
+[data-preset="dusk"] {
+    --day-accent: #614489;
+    --night-accent: #d2b6fb;
+    --preset-tint: #f0eafa;
+    --preset-page: #f6f3f8;
+    --night-page: #1b1722;
+    --night-card: #292332;
+}
 :root {
-    /* Palette: the calm blue/white, plus basic black and gray for everything else. */
-    --calm-blue: #4f92f0;
-    --calm-white: #f0f0f0;
-    --calm-black: black;
-    --calm-gray: gray;
-
-    /* Same-hue surfaces and neutrals. All derived from the four colors above. */
-    --surface: white;
-    --surface-muted: var(--calm-white);
-    --surface-tint: color-mix(in srgb, var(--calm-blue) 7%, white);
-    --surface-tint-strong: color-mix(in srgb, var(--calm-blue) 13%, white);
-    --line: color-mix(in srgb, var(--calm-black) 14%, white);
-    --line-strong: color-mix(in srgb, var(--calm-black) 28%, white);
-    --ink: var(--calm-black);
-    --ink-muted: color-mix(in srgb, var(--calm-black) 58%, white);
-    --ink-on-blue: var(--calm-white);
-
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 16px;
+    --calm-blue: var(--day-accent);
+    --ink: #172a42;
+    --ink-muted: #475d76;
+    --ink-on-blue: #fff;
+    --surface: #fff;
+    --surface-muted: var(--preset-page);
+    --surface-tint: var(--preset-tint);
+    --surface-tint-strong: color-mix(in srgb, var(--calm-blue) 17%, var(--surface));
+    --line: color-mix(in srgb, var(--day-accent) 16%, #fff);
+    --line-strong: #8391a4;
+    --calm-black: #142235;
+    --calm-white: #f3f6fa;
+    --calm-gray: #65768a;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
     --radius-pill: 999px;
-
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.06);
-    --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.1);
-    --shadow-3: 0 18px 48px rgba(0, 0, 0, 0.16);
-
-    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --shadow-1: 0 1px 2px #15293c0a;
+    --shadow-2: 0 6px 20px #15293c14;
+    --shadow-3: 0 16px 48px #14263d33;
+    --font-family: Inter, system-ui, sans-serif;
+    --navbar-height: 70px;
+    --ease: cubic-bezier(.2,.8,.2,1);
     --speed: 160ms;
-
-    --font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
-    --navbar-height: 60px;
+    accent-color: var(--calm-blue);
 }
-
 :root.dark-mode {
-    --surface: #171a1f;
-    --surface-muted: #20242b;
-    --surface-tint: color-mix(in srgb, var(--calm-blue) 14%, #171a1f);
-    --surface-tint-strong: color-mix(in srgb, var(--calm-blue) 22%, #171a1f);
-    --line: #3a414d;
-    --line-strong: #505866;
-    --ink: #f1f4f8;
-    --ink-muted: #abb4c0;
-    --ink-on-blue: #ffffff;
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.28);
-    --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.34);
-    --shadow-3: 0 18px 48px rgba(0, 0, 0, 0.42);
+    --calm-blue: var(--night-accent);
+    --ink: #f0f4fa;
+    --ink-muted: #bdc9d7;
+    --ink-on-blue: #142234;
+    --surface: var(--night-card);
+    --surface-muted: var(--night-page);
+    --surface-tint: color-mix(in srgb, var(--night-accent) 13%, var(--night-card));
+    --line: color-mix(in srgb, var(--night-accent) 25%, var(--night-card));
+    --line-strong: #8293a7;
 }
-
-:root.dark-mode body {
-    background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-muted); color: var(--ink); font-family: var(--font-family); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+a { color: var(--calm-blue); }
+:focus-visible { outline: 3px solid var(--calm-blue); outline-offset: 3px; }
+.app-header { position: sticky; top: 0; z-index: 2000; background: var(--surface); border-bottom: 1px solid var(--line); }
+.header-inner, .content-page { width: min(100%, 1440px); margin-inline: auto; padding-inline: clamp(18px, 3.3vw, 48px); }
+.header-inner { min-height: var(--navbar-height); display: flex; align-items: center; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 760; letter-spacing: -.055em; }
+.brand-mark, .feature-icon, .weather-symbol { display: inline-grid; place-items: center; flex-shrink: 0; }
+.brand-mark { width: 36px; height: 36px; border-radius: 10px; background: var(--day-accent); color: white; }
+.feature-icon { width: 42px; height: 42px; border-radius: 11px; background: var(--surface-tint); color: var(--calm-blue); }
+.navbar { display: flex; gap: 5px; }
+.nav-button, .primary-action, .secondary-action, .chat-launcher, .icon-action {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 10px 15px; border: 1px solid transparent; border-radius: 10px;
+    font-size: 14px; font-weight: 640; line-height: 1.25;
 }
-
-/* ------------------------------------------------------------------ */
-/* Base styles                                                         */
-/* ------------------------------------------------------------------ */
-
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
+.nav-button { background: transparent; color: var(--ink-muted); }
+.nav-button:hover, .nav-button[aria-current], .nav-button[aria-expanded="true"] { background: var(--surface-tint); color: var(--calm-blue); }
+.primary-action, .chat-launcher { background: var(--calm-blue); color: var(--ink-on-blue); }
+.secondary-action, .icon-action { background: var(--surface); border-color: var(--line); color: var(--calm-blue); }
+.icon-action { width: 44px; padding: 0; }
+.primary-action:hover, .chat-launcher:hover { filter: brightness(.94); }
+.secondary-action:hover, .icon-action:hover { background: var(--surface-tint); border-color: var(--calm-blue); }
+.chat-launcher { position: fixed; bottom: 22px; right: 28px; z-index: 2100; min-height: 50px; box-shadow: var(--shadow-3); border-radius: 14px; }
+.content-page { padding-top: 34px; padding-bottom: 96px; }
+.page-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+.page-heading h1 { margin: 0; font-size: clamp(30px, 3.3vw, 44px); line-height: 1.12; letter-spacing: -.055em; }
+.page-heading p { margin: 7px 0 0; color: var(--ink-muted); line-height: 1.5; font-size: 15px; }
+.page-heading button { flex-shrink: 0; }
+dialog { color: var(--ink); }
+dialog::backdrop { background: #12254166; }
+body:has(dialog[open]) { overflow: hidden; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+@media (max-width: 720px) {
+    .app-shell { padding-bottom: calc(66px + var(--safe-bottom)); }
+    .header-inner { padding-top: var(--safe-top); min-height: calc(var(--navbar-height) + var(--safe-top)); }
+    .brand { font-size: 19px; }
+    .brand-mark { width: 32px; height: 32px; }
+    .navbar { position: fixed; z-index: 2000; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr);
+        padding: 5px max(6px, var(--safe-right)) calc(5px + var(--safe-bottom)) max(6px, var(--safe-left));
+        border-top: 1px solid var(--line); background: var(--surface); }
+    .nav-button { min-width: 0; min-height: 50px; padding: 4px; gap: 3px; flex-direction: column; font-size: 12px; }
+    .content-page { padding: 21px 14px 24px; }
+    .page-heading { flex-wrap: wrap; gap: 12px; margin-bottom: 17px; }
+    .page-heading h1 { font-size: 30px; }
+    .page-heading p { font-size: 14px; }
 }
-
-/* The chosen typeface lives in a CSS variable set by App.tsx. */
-.app-shell {
-    font-family: var(--font-family);
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
-
-body {
-    margin: 0;
-    font-family: var(--font-family);
-    color: var(--ink);
-    background-color: var(--surface-muted);
-    background-image: radial-gradient(rgba(0, 0, 0, 0.055) 1px, transparent 1px);
-    background-size: 24px 24px;
-    -webkit-font-smoothing: antialiased;
-}
-
-button,
-input,
-select,
-textarea {
-    font: inherit;
-    color: inherit;
-}
-
-button {
-    cursor: pointer;
-}
-
-a {
-    color: var(--calm-blue);
-}
-
-::selection {
-    background-color: var(--surface-tint-strong);
-}
-
 /* Shared "icon appears" animation. The duration is set from the Appearance tab. */
 @keyframes icon-pop {
     0% {
@@ -109,131 +135,5 @@ a {
     100% {
         opacity: 1;
         transform: scale(1) translateY(0);
-    }
-}
-
-button:focus-visible,
-a:focus-visible {
-    outline: 2px solid var(--calm-blue);
-    outline-offset: 2px;
-}
-
-/* ------------------------------------------------------------------ */
-/* The Nav Bar                                                         */
-/* ------------------------------------------------------------------ */
-
-/*
- * The bar is fixed to the top of the page and hidden above the viewport.
- * App.tsx adds `.navbar-visible` when the pointer is near the top edge,
- * so showing it never pushes the page content down.
- */
-.navbar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 2000;
-
-    display: flex;
-    justify-content: center; /* Centers the buttons in the middle */
-    align-items: center;     /* Centers them vertically */
-    gap: 12px;               /* Puts space between the buttons */
-
-    height: var(--navbar-height);
-    background-color: var(--calm-blue);
-    border-bottom: 1px solid color-mix(in srgb, var(--calm-blue) 70%, var(--calm-black));
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-
-    transform: translateY(-100%);
-    transition: transform 180ms var(--ease);
-}
-
-/* Shown while the pointer is near the top of the page, or when a
-   navbar button has keyboard focus. */
-.navbar-visible,
-.navbar:focus-within {
-    transform: translateY(0);
-}
-
-.navbar .nav-button {
-    padding: 8px 18px;
-    background-color: rgba(255, 255, 255, 0.1);
-    color: var(--calm-white);
-    border: 1px solid rgba(255, 255, 255, 0.55);
-    border-radius: var(--radius-pill);
-    font-size: 13px;
-    font-weight: 600;
-    transition:
-        background-color var(--speed) var(--ease),
-        border-color var(--speed) var(--ease),
-        color var(--speed) var(--ease);
-}
-
-.navbar .nav-button:hover {
-    background-color: rgba(255, 255, 255, 0.2);
-}
-
-.navbar .nav-button.active {
-    background-color: white;
-    border-color: white;
-    color: var(--calm-blue);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .navbar {
-        transition: none;
-    }
-}
-
-/* Touch screens have no hover, so keep the bar reachable there. */
-@media (hover: none) {
-    .navbar {
-        transform: translateY(0);
-    }
-}
-
-/* ------------------------------------------------------------------ */
-/* The Nav Bar on a phone                                              */
-/* ------------------------------------------------------------------ */
-
-/* On a phone the bar lives at the bottom edge, where a thumb reaches it, and
-   it stays put: there is no pointer to reveal it with. Four pills still share
-   one narrow row, so they become equal columns. */
-@media (max-width: 720px) {
-    .navbar {
-        top: auto;
-        bottom: 0;
-        gap: 8px;
-        height: var(--navbar-band);
-        padding: 0 max(var(--layout-gutter), var(--safe-right)) var(--safe-bottom)
-            max(var(--layout-gutter), var(--safe-left));
-        border-top: 1px solid color-mix(in srgb, var(--calm-blue) 70%, var(--calm-black));
-        border-bottom: none;
-        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
-        transform: none;
-    }
-
-    .navbar .nav-button {
-        flex: 1 1 0;
-        min-width: 0;
-        padding: 0 8px;
-        font-size: 12px;
-        white-space: nowrap;
-    }
-}
-
-/* Small phones: tighten the gaps again so no label has to truncate. */
-@media (max-width: 480px) {
-    .navbar {
-        gap: 6px;
-        padding-right: max(10px, var(--safe-right));
-        padding-left: max(10px, var(--safe-left));
-    }
-
-    .navbar .nav-button {
-        padding: 0 4px;
-        font-size: 11px;
-        letter-spacing: -0.01em;
     }
 }

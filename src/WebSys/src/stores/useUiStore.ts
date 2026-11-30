@@ -1,3 +1,4 @@
+import type { SettingsSection } from '../components/settings/sections'
 import { create } from 'zustand'
 
 /** The panels that are mutually exclusive: opening one closes the other. */
@@ -5,6 +6,9 @@ export type Panel = 'overview' | 'map' | 'chat' | 'debug'
 
 type UiState = {
     activePanel: Panel
+    backgroundPanel: Exclude<Panel, 'chat'>
+    settingsSection: SettingsSection
+    openSettings: (section?: SettingsSection) => void
     isSettingsOpen: boolean
     isLocationPickerOpen: boolean
     togglePanel: (panel: Panel) => void
@@ -22,11 +26,16 @@ type UiState = {
  */
 export const useUiStore = create<UiState>((set) => ({
     activePanel: 'overview',
+    backgroundPanel: 'overview',
     isSettingsOpen: false,
+    settingsSection: 'login',
+    openSettings: (settingsSection = 'login') => set({ isSettingsOpen: true, settingsSection }),
     isLocationPickerOpen: false,
     togglePanel: (panel) =>
         set((state) => ({
-            activePanel: state.activePanel === panel ? 'overview' : panel,
+            activePanel: panel === 'chat' && state.activePanel === 'chat' ? state.backgroundPanel
+                : state.activePanel === panel ? 'overview' : panel,
+            backgroundPanel: panel === 'chat' && state.activePanel !== 'chat' ? state.activePanel : state.backgroundPanel,
         })),
     closePanel: () => set({ activePanel: 'overview' }),
     toggleSettings: () => set((state) => ({ isSettingsOpen: !state.isSettingsOpen })),

@@ -6,38 +6,36 @@ import { ApiSection, ApiSectionButton } from './ApiSection'
 import { AppearanceSection, AppearanceSectionButton } from './AppearanceSection'
 import { DeveloperSection, DeveloperSectionButton } from './DeveloperSection'
 import { LoginSection, LoginSectionButton } from './LoginSection'
+import { Icon } from '../Icon'
+import { Modal } from '../Modal'
 import type { SettingsSection } from './sections'
 import './Settings.css'
 
 export function SettingsToggleButton() {
     const isSettingsOpen = useUiStore((state) => state.isSettingsOpen)
-    const toggleSettings = useUiStore((state) => state.toggleSettings)
+    const openSettings = useUiStore((state) => state.openSettings)
 
     return (
         <button
             type="button"
             className={`nav-button${isSettingsOpen ? ' active' : ''}`}
-            onClick={toggleSettings}
+            aria-haspopup="dialog" aria-expanded={isSettingsOpen}
+            onClick={() => openSettings()}
         >
-            {isSettingsOpen ? 'Close Settings' : 'Open Settings'}
+            <Icon name="settings" size={19} /> Settings
         </button>
     )
 }
 
 export function Settings() {
     const closeSettings = useUiStore((state) => state.closeSettings)
-    const [activeSection, setActiveSection] = useState<SettingsSection>('login')
+    const initialSection = useUiStore((state) => state.settingsSection)
+    const [activeSection, setActiveSection] = useState<SettingsSection>(initialSection)
     const username = useSettingsStore((state) => state.username)
     const isLoggedIn = Boolean(username)
 
     return (
-        <div className="settings-background">
-            <div
-                className="settings"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="settings-title"
-            >
+        <Modal className="settings" titleId="settings-title" onDismiss={closeSettings}>
                 <header className="settings-topbar">
                     <h2 id="settings-title">Settings</h2>
                     <button
@@ -79,7 +77,6 @@ export function Settings() {
                         {activeSection === 'developer' ? <DeveloperSection /> : null}
                     </div>
                 </div>
-            </div>
-        </div>
+        </Modal>
     )
 }

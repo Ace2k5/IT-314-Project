@@ -1,81 +1,74 @@
-import { useEffect, useState } from 'react'
-import type { CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { AlertView } from './components/alerts/AlertView'
 import { Chat } from './components/chat/Chat'
 import { ChatToggleButton } from './components/chat/ChatToggleButton'
 import { Debug } from './components/debug/DebugPanel'
+import { Icon } from './components/Icon'
 import { MapToggleButton } from './components/leaflet/MapToggleButton'
 import { LocationPicker } from './components/location/LocationPicker'
 import { MapView } from './components/leaflet/MapView'
 import { Overview, OverviewToggleButton } from './components/overview/Overview'
 import { Settings, SettingsToggleButton } from './components/settings/Settings'
-import { useMediaQuery, PHONE_QUERY } from './hooks/useMediaQuery'
+import { PHONE_QUERY, useMediaQuery } from './hooks/useMediaQuery'
 import { fontStack, useAppearanceStore } from './stores/useAppearanceStore'
 import { useUiStore } from './stores/useUiStore'
 import './navbar.css'
 import './responsive.css'
-
-/**
- * How close (in px from the top) the pointer must be for the desktop navbar to
- * show. The phone bar is pinned to the bottom and always visible, so the
- * tracking below is desktop-only.
- */
-const NAVBAR_REVEAL_ZONE = 80
+import './originalLayout.css'
 
 function App() {
     const activePanel = useUiStore((state) => state.activePanel)
+    const backgroundPanel = useUiStore((state) => state.backgroundPanel)
     const isSettingsOpen = useUiStore((state) => state.isSettingsOpen)
     const isLocationPickerOpen = useUiStore((state) => state.isLocationPickerOpen)
-    const iconPopupSpeed = useAppearanceStore((state) => state.iconPopupSpeed)
-    const fontFamily = useAppearanceStore((state) => state.fontFamily)
-    const darkMode = useAppearanceStore((state) => state.darkMode)
-    const [isNavbarVisible, setIsNavbarVisible] = useState(false)
-    const isPhone = useMediaQuery(PHONE_QUERY)
+    const showPanel = useUiStore((state) => state.showPanel)
+    const { iconPopupSpeed, fontFamily, darkMode, preset, layout } = useAppearanceStore()
+    const mobile = useMediaQuery(PHONE_QUERY)
+    const floatingChat = !mobile && layout === 'redesigned'
+    const chatOpen = activePanel === 'chat'
+    const page = chatOpen && floatingChat ? backgroundPanel : activePanel
+    const launcher = useRef<HTMLButtonElement>(null)
+    const [sessionId] = useState(() => crypto.randomUUID?.() ?? `chat-${Date.now()}-${Math.random()}`)
 
-    useEffect(() => {
-        // Every color is a :root CSS variable, so the palette switches by
-        // putting a class on <html>; the map layers read the same variables.
-        document.documentElement.classList.toggle('dark-mode', darkMode)
-    }, [darkMode])
+    useLayoutEffect(() => {
+        const root = document.documentElement
+        root.dataset.preset = preset
+        root.classList.toggle('dark-mode', darkMode)
+        root.style.colorScheme = darkMode ? 'dark' : 'light'
+        root.style.setProperty('--font-family', fontStack(fontFamily))
+        root.style.setProperty('--icon-pop-speed', `${iconPopupSpeed}s`)
+    }, [darkMode, preset, fontFamily, iconPopupSpeed])
 
-    useEffect(() => {
-        // Nothing to reveal on a phone, and tracking the pointer there would
-        // re-render the whole app on every finger movement.
-        if (isPhone) return
+    useLayoutEffect(() => { window.scrollTo(0, 0) }, [page])
 
-        const handlePointerMove = (event: PointerEvent) => {
-            setIsNavbarVisible(event.clientY <= NAVBAR_REVEAL_ZONE)
-        }
-
-        window.addEventListener('pointermove', handlePointerMove)
-        return () => window.removeEventListener('pointermove', handlePointerMove)
-    }, [isPhone])
+    const closeChat = () => {
+        showPanel(backgroundPanel)
+        requestAnimationFrame(() => launcher.current?.focus())
+    }
 
     return (
-        <div
-            className="app-shell"
-            style={
-                {
-                    '--icon-pop-speed': `${iconPopupSpeed}s`,
-                    '--font-family': fontStack(fontFamily),
-                } as CSSProperties
-            }
-        >
-            <nav className={`navbar${isNavbarVisible ? ' navbar-visible' : ''}`}>
-                <OverviewToggleButton />
-                <MapToggleButton />
-                <ChatToggleButton />
-                <SettingsToggleButton />
-            </nav>
+        <div className="app-shell" data-layout={layout}>
+            <header className="app-header">
+                <div className="header-inner">
+                    <div className="brand"><span className="brand-mark"><Icon name="shield" size={23} /></span>GeoSentinel</div>
+                    <nav className="navbar" aria-label="Primary navigation">
+                        <OverviewToggleButton active={page === 'overview'} />
+                        <MapToggleButton active={page === 'map'} />
+                        {!floatingChat && <ChatToggleButton />}
+                        <SettingsToggleButton />
+                    </nav>
+                </div>
+            </header>
 
-            {activePanel === 'overview' ? <Overview /> : null}
-            {activePanel === 'map' ? <MapView /> : null}
-            {activePanel === 'chat' ? <Chat /> : null}
-            {activePanel === 'debug' ? <Debug /> : null}
-            {isLocationPickerOpen ? <LocationPicker /> : null}
             <AlertView />
-            {isSettingsOpen ? <Settings /> : null}
+            {page === 'overview' && <Overview />}
+            {page === 'map' && <MapView />}
+            {page === 'debug' && <Debug />}
+            {chatOpen && <Chat sessionId={sessionId} onClose={floatingChat ? closeChat : undefined} />}
+            {floatingChat && <ChatToggleButton launcherRef={launcher} />}
+            {isSettingsOpen && <Settings />}
+            {isLocationPickerOpen && <LocationPicker />}
         </div>
     )
 }

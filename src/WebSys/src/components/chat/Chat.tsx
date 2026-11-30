@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { sendChatMessage } from '../../services/chatStream'
 import { useChatStore } from '../../stores/useChatStore'
 import { useNewsStore } from '../../stores/useNewsStore'
 import { NewsList } from '../news/News'
-import cycloneIcon from '../leaflet/map_assets/cyclone.png'
+import { Icon } from '../Icon'
+import { useUiStore } from '../../stores/useUiStore'
 import './Chat.css'
 
 const SUGGESTIONS = [
@@ -13,7 +14,7 @@ const SUGGESTIONS = [
     'Summarize recent earthquake activity.',
 ]
 
-export function Chat() {
+export function Chat({ sessionId, onClose }: { sessionId: string; onClose?: () => void }) {
     const draft = useChatStore((state) => state.draft)
     const history = useChatStore((state) => state.history)
     const streamingText = useChatStore((state) => state.streamingText)
@@ -22,7 +23,16 @@ export function Chat() {
     const setDraft = useChatStore((state) => state.setDraft)
     const newsItems = useNewsStore((state) => state.items)
 
-    const [sessionId] = useState(() => crypto.randomUUID())
+    const openSettings = useUiStore((state) => state.openSettings)
+    const logRef = useRef<HTMLDivElement>(null)
+    const closeRef = useRef<HTMLButtonElement>(null)
+    const followLatest = useRef(true)
+
+    useEffect(() => { closeRef.current?.focus() }, [])
+    useEffect(() => {
+        const log = logRef.current
+        if (log && followLatest.current) log.scrollTop = log.scrollHeight
+    }, [history, streamingText, isLoading, error])
 
     const submit = () => {
         void sendChatMessage(draft, sessionId, { clearDraft: true })
@@ -35,32 +45,31 @@ export function Chat() {
     const hasConversation = history.length > 0 || Boolean(streamingText)
 
     return (
-        <div className="chat-page">
-            <section className="chat-box" aria-label="Disaster assistant">
+        <div className={onClose ? "chat-page chat-floating" : "chat-page chat-mobile"}
+            onKeyDown={(event) => { if (event.key === 'Escape') onClose?.() }}>
+            <section className="chat-box" aria-label="LigtasBot">
                 <header className="chat-header">
-                    <div>
-                        <h1>Disaster Assistant</h1>
-                        <p>Ask about hazards, weather, or evacuation centres.</p>
-                    </div>
+                    <span className="feature-icon"><Icon name="chat" /></span>
+                    <div><h2>LigtasBot</h2><p>Disaster assistant</p></div>
+                    {onClose && <button ref={closeRef} className="icon-action" aria-label="Close LigtasBot" onClick={onClose}><Icon name="close" /></button>}
                 </header>
 
-                <div className="display-messages">
+                <div className="display-messages" ref={logRef} onScroll={(event) => {
+                    const el = event.currentTarget
+                    followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
+                }}>
                     {!hasConversation && !isLoading ? (
                         <div className="chat-empty">
-                            <span className="chat-empty-icon">
-                                <img src={cycloneIcon} alt="" />
-                            </span>
-                            <h2>How can I help?</h2>
+                            <h2>What would you like to know?</h2>
                             <p>
-                                I can look up current disaster news, weather, and nearby
-                                evacuation centres.
+                                Ask about local weather, hazards or evacuation centres.
                             </p>
                             <div className="chat-suggestions">
                                 {SUGGESTIONS.map((suggestion) => (
                                     <button
                                         key={suggestion}
                                         type="button"
-                                        onClick={() => ask(suggestion)}
+                                        disabled={isLoading} onClick={() => ask(suggestion)}
                                     >
                                         {suggestion}
                                     </button>
@@ -75,7 +84,7 @@ export function Chat() {
                             className={`chat-message ${message.role}`}
                         >
                             <span className="chat-role">
-                                {message.role === 'user' ? 'You' : 'Assistant'}
+                                {message.role === 'user' ? 'You' : 'LigtasBot'}
                             </span>
                             <p>{message.content}</p>
                         </article>
@@ -83,7 +92,7 @@ export function Chat() {
 
                     {streamingText ? (
                         <article className="chat-message assistant">
-                            <span className="chat-role">Assistant</span>
+                            <span className="chat-role">LigtasBot</span>
                             <p>
                                 {streamingText}
                                 <span className="typing-dots" aria-hidden="true">
@@ -105,35 +114,31 @@ export function Chat() {
 
                     {error ? (
                         <p className="chat-error" role="alert">
-                            {error}
+                            {error} <button className="secondary-action" onClick={() => openSettings('api')}>Open API settings</button>
                         </p>
                     ) : null}
+                    {newsItems.length > 0 && <section className="chat-news" aria-label="Search results"><h2>Search results</h2><NewsList /></section>}
                 </div>
-
+                <div className="sr-only" role="status">{isLoading ? 'LigtasBot is responding.' : history.at(-1)?.role === 'assistant' ? 'New reply from LigtasBot.' : ''}</div>
+                <label className="composer-label" htmlFor="chat-message">Message</label>
                 <div className="input-field">
                     <input
-                        type="text"
+                        id="chat-message" type="text"
                         value={draft}
                         disabled={isLoading}
-                        placeholder="Ask about disasters, weather or evacuation centres"
+                        placeholder="Ask about weather or shelters"
                         aria-label="Message"
                         onChange={(event) => setDraft(event.target.value)}
                         onKeyDown={(event) => {
                             if (event.key === 'Enter') submit()
                         }}
                     />
-                    <button type="button" onClick={submit} disabled={isLoading}>
+                    <button type="button" onClick={submit} disabled={isLoading || !draft.trim()}>
                         {isLoading ? 'Sending…' : 'Send'}
                     </button>
                 </div>
             </section>
 
-            {newsItems.length > 0 ? (
-                <section className="chat-news" aria-label="Search results">
-                    <h2>Search results</h2>
-                    <NewsList />
-                </section>
-            ) : null}
         </div>
     )
 }

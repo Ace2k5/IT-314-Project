@@ -16,6 +16,7 @@ export function ApiSectionButton({ activeSection, setActiveSection }: SectionBut
         <button
             type="button"
             className={`btn-sidebar${activeSection === 'api' ? ' active' : ''}`}
+            aria-current={activeSection === 'api' ? 'page' : undefined}
             onClick={() => setActiveSection('api')}
         >
             <svg

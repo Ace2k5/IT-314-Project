@@ -1,14 +1,3 @@
-.location-picker-background {
-    position: fixed;
-    inset: 0;
-    z-index: 9998;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background-color: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(3px);
-}
-
 .location-picker {
     display: flex;
     flex-direction: column;
@@ -205,15 +194,12 @@
 /* ------------------------------------------------------------------ */
 
 @media (max-width: 720px) {
-    .location-picker-background {
-        align-items: flex-end;
-    }
 
     .location-picker {
-        width: 100%;
-        max-height: 92dvh;
+        width: min(460px, calc(100% - 24px));
+        max-height: 90dvh;
         padding: 16px var(--layout-gutter) calc(16px + var(--safe-bottom));
-        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        border-radius: var(--radius-lg);
     }
 
     .location-picker-map {
@@ -229,3 +215,9 @@
         width: 100%;
     }
 }
+
+.location-picker-topbar h2 { font-size: 22px; letter-spacing: -.04em; }
+.location-close { width: 44px; height: 44px; }
+.location-choice { position: relative; padding-left: 50px; }
+.location-choice svg { position: absolute; left: 16px; top: 16px; color: var(--calm-blue); }
+.location-picker .location-primary, .location-picker .location-secondary { min-height: 44px; }

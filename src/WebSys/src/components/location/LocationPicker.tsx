@@ -5,13 +5,21 @@ import 'leaflet/dist/leaflet.css'
 
 import { useLocationStore } from '../../stores/useLocationStore'
 import { useUiStore } from '../../stores/useUiStore'
+import { Modal } from '../Modal'
+import { Icon } from '../Icon'
 import { formatAccuracy } from '../../utils/locationFormat'
 import './LocationPicker.css'
 
 const MANILA_CENTER: [number, number] = [14.5995, 120.9842]
 
 function PickPoint({ onPick }: { onPick: (point: LatLng) => void }) {
-    useMapEvents({
+    const map = useMapEvents({
+        keydown(event) {
+            if (event.originalEvent.key === 'Enter' && event.originalEvent.target === map.getContainer()) {
+                event.originalEvent.preventDefault()
+                onPick(map.getCenter())
+            }
+        },
         click(event) {
             onPick(event.latlng)
         },
@@ -52,15 +60,9 @@ export function LocationPicker() {
         : 'No location set yet.'
 
     return (
-        <div className="location-picker-background">
-            <div
-                className="location-picker"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="location-picker-title"
-            >
+        <Modal className="location-picker" titleId="location-picker-title" onDismiss={closePicker}>
                 <header className="location-picker-topbar">
-                    <h2 id="location-picker-title">Find Location</h2>
+                    <h2 id="location-picker-title">{isManual ? 'Place a pin' : 'Find location'}</h2>
                     <button
                         type="button"
                         className="location-close"
@@ -76,7 +78,7 @@ export function LocationPicker() {
                         <p className="location-picker-summary">
                             {picked
                                 ? `Pinned at ${picked.lat.toFixed(4)}, ${picked.lng.toFixed(4)}`
-                                : 'Click the map to place your pin.'}
+                                : 'Tap the map, or focus it and use the arrow keys. Press Enter to pin its centre.'}
                         </p>
 
                         <div className="location-picker-map">
@@ -140,7 +142,7 @@ export function LocationPicker() {
                                 className="location-choice"
                                 onClick={() => setIsManual(true)}
                             >
-                                <span className="location-choice-title">Manual</span>
+                                <Icon name="pin" /><span className="location-choice-title">Place a pin manually</span>
                                 <span className="location-choice-note">
                                     Pick the exact spot on a map.
                                 </span>
@@ -153,20 +155,19 @@ export function LocationPicker() {
                                 }}
                                 disabled={status === 'locating'}
                             >
-                                <span className="location-choice-title">
-                                    Automatic (High chance of inaccuracy)
+                                <Icon name="locate" /><span className="location-choice-title">
+                                    Use device location
                                 </span>
                                 <span className="location-choice-note">
-                                    Uses the browser&apos;s location, which can be off by tens of
-                                    kilometres.
+                                    Ask your browser for your position. Accuracy varies by device.
                                 </span>
                             </button>
                         </div>
 
                         {status === 'locating' ? (
-                            <p className="location-picker-note">Locating…</p>
+                            <p className="location-picker-note" role="status">Locating…</p>
                         ) : null}
-                        {error ? <p className="location-picker-error">{error}</p> : null}
+                        {error ? <p className="location-picker-error" role="alert">{error}</p> : null}
 
                         {coords ? (
                             <div className="location-picker-actions">
@@ -181,7 +182,6 @@ export function LocationPicker() {
                         ) : null}
                     </>
                 )}
-            </div>
-        </div>
+        </Modal>
     )
 }

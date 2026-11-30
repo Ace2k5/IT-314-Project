@@ -31,7 +31,19 @@ export const BASEMAP_OPTIONS: { key: BasemapKey; label: string }[] = [
     { key: 'voyager', label: 'Carto Voyager' },
 ]
 
+export const THEME_PRESETS = [
+    { key: 'coastal', label: 'Coastal blue' },
+    { key: 'forest', label: 'Forest teal' },
+    { key: 'dusk', label: 'Dusk violet' },
+] as const
+
+export type ThemePreset = typeof THEME_PRESETS[number]['key']
+
 type AppearanceState = {
+    layout: 'original' | 'redesigned'
+    setLayout: (layout: AppearanceState['layout']) => void
+    preset: ThemePreset
+    setPreset: (preset: ThemePreset) => void
     /** Seconds an icon takes to pop in. */
     iconPopupSpeed: number
     /** Typeface used across the interface. */
@@ -50,10 +62,14 @@ type AppearanceState = {
 export const useAppearanceStore = create<AppearanceState>()(
     persist(
         (set) => ({
+            layout: 'redesigned',
+            setLayout: (layout) => set({ layout }),
             iconPopupSpeed: DEFAULT_ICON_POP_SPEED,
             fontFamily: 'inter',
             basemap: 'openfreemap',
             darkMode: false,
+            preset: 'coastal',
+            setPreset: (preset) => set({ preset }),
             setIconPopupSpeed: (speed) =>
                 set({
                     iconPopupSpeed: Math.min(

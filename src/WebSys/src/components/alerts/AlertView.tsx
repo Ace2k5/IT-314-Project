@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 
+import { useUiStore } from '../../stores/useUiStore'
 import { useAlertStore } from '../../stores/useAlertStore'
 import { useHazardStore } from '../../stores/useHazardStore'
 import { useRouteStore } from '../../stores/useRouteStore'
@@ -19,13 +20,6 @@ export function AlertView() {
         if (alert) void loadShelters()
     }, [alert, loadShelters])
 
-    // Pulse the page background, not an overlay above the map and cards.
-    useEffect(() => {
-        if (!alert) return
-        document.body.classList.add('alert-active')
-        return () => document.body.classList.remove('alert-active')
-    }, [alert])
-
     const nearest = useMemo(() => {
         if (!alert) return null
         return toShelterEntries(centers ?? {}, alert.origin)[0] ?? null
@@ -38,6 +32,7 @@ export function AlertView() {
 
     const routeToNearest = () => {
         if (!nearest) return
+        useUiStore.getState().showPanel('map')
         useRouteStore.getState().setTarget({
             id: `shelter:${nearest.id}`,
             latitude: nearest.center.lat,
@@ -57,7 +52,7 @@ export function AlertView() {
             <img className="alert-banner-icon" src={icon} alt="" />
             <div className="alert-banner-body">
                 <p className="alert-banner-eyebrow">{label}</p>
-                <h2>Nearest evacuation center</h2>
+                <h2>Practice simulation · Nearest evacuation centre</h2>
                 {nearest ? (
                     <>
                         <p className="alert-banner-shelter">{nearest.center.name}</p>
@@ -66,7 +61,7 @@ export function AlertView() {
                         </p>
                     </>
                 ) : (
-                    <p className="alert-banner-meta">Finding the nearest shelter…</p>
+                    <p className="alert-banner-meta">{centers ? 'No shelter available.' : 'Finding the nearest shelter…'}</p>
                 )}
             </div>
             <div className="alert-banner-actions">

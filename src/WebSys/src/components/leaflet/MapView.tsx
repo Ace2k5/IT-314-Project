@@ -17,9 +17,10 @@ import { useMapLayersStore } from '../../stores/useMapLayersStore'
 import { useShelterDataStore } from '../../stores/useShelterDataStore'
 import { useShelterStore } from '../../stores/useShelterStore'
 import { DisasterNews } from '../news/DisasterNews'
-import { WEATHER_ICONS } from '../weather/weatherIcons'
+import { PageHeading } from '../PageHeading'
 import { EarthquakeMarkers } from './Earthquake'
 import { MapDock } from './MapDock'
+import { useRoadRoute } from '../../hooks/useRoadRoute'
 import { RouteLayer } from './RouteLayer'
 import { ShelterMarkers } from './Shelter'
 import { TyphoonMarkers } from './Typhoon'
@@ -70,6 +71,16 @@ function RadiusFocus({ latitude, longitude }: { latitude: number; longitude: num
     return null
 }
 
+function MapResize() {
+    const map = useMap()
+    useEffect(() => {
+        const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }))
+        observer.observe(map.getContainer())
+        return () => observer.disconnect()
+    }, [map])
+    return null
+}
+
 /** Zoom to the simulated hazard when high alert starts. */
 function AlertFocus() {
     const map = useMap()
@@ -106,6 +117,7 @@ function OpenFreeMapLayer() {
 }
 
 export function MapView() {
+    const route = useRoadRoute()
     const loadHazards = useHazardStore((state) => state.loadHazards)
     const loadShelters = useShelterDataStore((state) => state.loadShelters)
     const selectedEarthquake = useHazardStore((state) => state.selectedEarthquake)
@@ -113,7 +125,6 @@ export function MapView() {
 
     const openPanel = useMapDockStore((state) => state.openPanel)
     const showWeather = useMapLayersStore((state) => state.showWeather)
-    const toggleWeather = useMapLayersStore((state) => state.toggleWeather)
 
     const coords = useLocationStore((state) => state.coords)
     const basemap = useAppearanceStore((state) => state.basemap)
@@ -179,8 +190,9 @@ export function MapView() {
     const weatherVisible = showWeather && openPanel !== 'shelter'
 
     return (
-        <div className="map-page">
-            <div className="map-stage">
+        <main className="content-page map-page">
+            <PageHeading title="Hazard map" description="Weather, hazard events and shelters around your location." />
+            <MapDock route={route}>
                 <div className="map-shell">
                     <div className="map-canvas">
                         <MapContainer
@@ -197,7 +209,8 @@ export function MapView() {
                                 />
                             )}
                             {weatherVisible ? <WeatherLayer /> : null}
-                            <RouteLayer />
+                            <RouteLayer points={route.result?.coordinates} />
+                            <MapResize />
                             <AlertFocus />
                             <UserLocationMarker />
                             <ShelterMarkers
@@ -228,68 +241,28 @@ export function MapView() {
                         </MapContainer>
                     </div>
 
-                    <div className="map-identity">
-                        <span className="map-live-dot" aria-hidden="true" />
-                        <div className="map-identity-text">
-                            <strong>Disaster Watch</strong>
-                            <span>
-                                {new Date().toLocaleDateString(undefined, {
-                                    month: 'short',
-                                    day: 'numeric',
-                                    year: 'numeric',
-                                })}{' '}
-                                · Philippines
-                            </span>
+                    {(selectedEarthquake || selectedTyphoon || route.result) && (
+                        <div className="map-legend" aria-label="Map legend">
+                            <h2>Legend</h2>
+                            <ul>
+                                {selectedEarthquake && <li><span className="legend-swatch legend-earthquake" />Earthquake intensity</li>}
+                                {selectedTyphoon && <>
+                                    <li><span className="legend-swatch legend-wind" />Wind radii</li>
+                                    <li><span className="legend-swatch legend-track" />Typhoon track</li>
+                                </>}
+                                {route.result && <li><span className="legend-swatch legend-route" />Driving route</li>}
+                            </ul>
                         </div>
-                    </div>
-
-                    {openPanel !== 'shelter' ? (
-                        <button
-                            type="button"
-                            className={`map-layer-toggle${showWeather ? ' on' : ''}`}
-                            role="switch"
-                            aria-checked={showWeather}
-                            onClick={toggleWeather}
-                        >
-                            <img src={WEATHER_ICONS.sunny} alt="" />
-                            <span>City weather</span>
-                            <span className="switch-track" aria-hidden="true">
-                                <span className="switch-thumb" />
-                            </span>
-                        </button>
-                    ) : null}
-
-                    <div className="map-legend" aria-label="Map legend">
-                        <h2>Legend</h2>
-                        <ul>
-                            <li>
-                                <span
-                                    className="legend-swatch legend-earthquake"
-                                    aria-hidden="true"
-                                />
-                                Earthquake intensity
-                            </li>
-                            <li>
-                                <span className="legend-swatch legend-wind" aria-hidden="true" />
-                                Wind radii
-                            </li>
-                            <li>
-                                <span className="legend-swatch legend-track" aria-hidden="true" />
-                                Typhoon track
-                            </li>
-                        </ul>
-                    </div>
-
-                    <MapDock />
+                    )}
                 </div>
-            </div>
+            </MapDock>
 
             <section className="disaster-news" aria-labelledby="news-heading">
                 <h2 id="news-heading" className="news-heading">
-                    Latest Disaster News
+                    Latest disaster news
                 </h2>
                 <DisasterNews />
             </section>
-        </div>
+        </main>
     )
 }
