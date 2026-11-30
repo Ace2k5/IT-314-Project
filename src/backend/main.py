@@ -44,6 +44,7 @@ app.add_middleware(
 )
 
 database = db.Database()
+log.info("[Database] Using %s", database.path)
 shelters.check_table(database)
 
 routes.register_weather_routes(api)

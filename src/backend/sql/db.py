@@ -1,8 +1,42 @@
+"""SQLite storage for the caches and the account rows.
+
+Locally the file sits next to this module.  A Vercel Function, however, runs from
+a read-only bundle whose only writable directory is /tmp, so there the database
+is created in scratch space: it lasts as long as the function instance and is
+discarded with it.  That trade is deliberate for the demo deployment -- accounts
+and saved keys are throwaway, while everything else is refetched from GDACS or
+re-ingested from the tracked GeoJSON.  DATABASE_PATH overrides both.
+"""
+
+import os
 import sqlite3
+import tempfile
 from pathlib import Path
+
+
+def _database_path() -> Path:
+    """Return the SQLite file to use, preferring local storage when possible."""
+    override = os.getenv("DATABASE_PATH")
+    if override:
+        return Path(override)
+
+    # Vercel sets this in the function runtime; /tmp is per instance.
+    if os.getenv("VERCEL"):
+        return Path(tempfile.gettempdir()) / "Database.db"
+
+    local = Path(__file__).parent / "Database.db"
+    if os.access(local.parent, os.W_OK):
+        return local
+
+    # Read-only bundle without the VERCEL marker: scratch space still works.
+    return Path(tempfile.gettempdir()) / "Database.db"
+
+
 class Database:
     def __init__(self):
-        self.connection = sqlite3.connect(Path(__file__).parent / "Database.db", check_same_thread=False)
+        self.path = _database_path()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.connection = sqlite3.connect(self.path, check_same_thread=False)
         self.connection.row_factory = sqlite3.Row
         self.cursor = self.connection.cursor()
         self._init_db()
